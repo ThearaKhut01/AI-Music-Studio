@@ -18,6 +18,7 @@ export class AudioEngine {
   private masterGain: Tone.Gain | null = null;
   private limiter: Tone.Limiter | null = null;
   private meter: Tone.Meter | null = null;
+  private mediaDest: MediaStreamAudioDestinationNode | null = null;
 
   private metroSynth: Tone.MembraneSynth | null = null;
   private metroTimer: number | null = null;
@@ -62,6 +63,12 @@ export class AudioEngine {
       this.meter,
       Tone.getDestination(),
     );
+
+    const rawCtx = Tone.getContext().rawContext as AudioContext;
+    if (typeof rawCtx.createMediaStreamDestination === 'function') {
+      this.mediaDest = rawCtx.createMediaStreamDestination();
+      this.limiter.connect(this.mediaDest);
+    }
 
     this.metroSynth = new Tone.MembraneSynth({
       pitchDecay: 0.008,
@@ -183,6 +190,11 @@ export class AudioEngine {
     this.metroTimer = window.setInterval(tick, intervalMs);
   }
 
+  getRecordableStream(): MediaStream | null {
+    this.ensureGraph();
+    return this.mediaDest?.stream ?? null;
+  }
+
   getOutputLevelNormalized(): number {
     if (!this.meter || !this.isUnlocked()) return 0;
     const val = this.meter.getValue();
@@ -210,6 +222,7 @@ export class AudioEngine {
     this.masterGain = null;
     this.limiter = null;
     this.meter = null;
+    this.mediaDest = null;
     this.initialized = false;
     this.unlocked = false;
     this.events.clear();

@@ -3,7 +3,9 @@ import {
   Crosshair,
   Disc,
   Download,
+  FileAudio,
   Play,
+  Repeat,
   RotateCcw,
   Sliders,
   Square,
@@ -12,7 +14,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { StudioController, StudioSnapshot } from '@/controllers/StudioController';
-import type { KeyLayoutId, LeftHandControlMode } from '@/engines/types';
+import type { KeyLayoutId, LeftHandControlMode, PinchSensitivityPreset } from '@/engines/types';
 import type { TranslationDictionary } from '@/i18n/translations';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -184,6 +186,22 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
             </div>
           )}
 
+          {/* Pinch Sensitivity */}
+          <div className="space-y-1">
+            <label className="text-xs text-zinc-400">{t.pinchSensitivityLabel}</label>
+            <select
+              value={snapshot.pinchSensitivity}
+              onChange={(e) =>
+                controller.setPinchSensitivity(e.target.value as PinchSensitivityPreset)
+              }
+              className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
+            >
+              <option value="tight">{t.sensitivityTight}</option>
+              <option value="balanced">{t.sensitivityBalanced}</option>
+              <option value="easy">{t.sensitivityEasy}</option>
+            </select>
+          </div>
+
           {/* Metronome & Tempo */}
           <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-2.5 space-y-2">
             <div className="flex items-center justify-between">
@@ -324,28 +342,38 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2.5">
-          <Button
-            size="sm"
-            variant={snapshot.isRecording ? 'destructive' : 'outline'}
-            className="w-full"
-            onClick={() =>
-              snapshot.isRecording
-                ? void controller.stopRecording()
-                : controller.startRecording()
-            }
-          >
-            {snapshot.isRecording ? (
-              <>
-                <Square className="h-3.5 w-3.5 fill-current" />
-                {t.recordStop}
-              </>
-            ) : (
-              <>
-                <Circle className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
-                {t.recordStart}
-              </>
-            )}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant={snapshot.isRecording ? 'destructive' : 'outline'}
+              className="flex-1"
+              onClick={() =>
+                snapshot.isRecording
+                  ? void controller.stopRecording()
+                  : controller.startRecording()
+              }
+            >
+              {snapshot.isRecording ? (
+                <>
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  {t.recordStop}
+                </>
+              ) : (
+                <>
+                  <Circle className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
+                  {t.recordStart}
+                </>
+              )}
+            </Button>
+            <Button
+              size="sm"
+              variant={snapshot.loopEnabled ? 'default' : 'outline'}
+              onClick={() => controller.setLoopEnabled(!snapshot.loopEnabled)}
+              title={t.loopTake}
+            >
+              <Repeat className="h-3.5 w-3.5" />
+            </Button>
+          </div>
 
           <div className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
             {snapshot.takes.length === 0 ? (
@@ -381,6 +409,16 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
                           <Play className="h-3.5 w-3.5 text-emerald-400 fill-current" />
                         )}
                       </Button>
+                      {take.audioBlob && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => controller.exportTakeAudio(take.id)}
+                          title={t.exportAudio}
+                        >
+                          <FileAudio className="h-3.5 w-3.5 text-emerald-400 hover:text-emerald-300" />
+                        </Button>
+                      )}
                       <Button
                         size="icon"
                         variant="ghost"

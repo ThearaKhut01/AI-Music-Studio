@@ -18,6 +18,7 @@ import type {
   KeyLayoutId,
   LeftHandControlMode,
   PianoKeyDef,
+  PinchSensitivityPreset,
   RecordedTake,
   SpatialMappingState,
   TrackingDelegate,
@@ -45,6 +46,7 @@ export interface StudioSnapshot {
   rightDetected: boolean;
   rightPinching: boolean;
   rightPinchRatio: number;
+  pinchSensitivity: PinchSensitivityPreset;
   leftDetected: boolean;
   leftPinching: boolean;
   leftControlMode: LeftHandControlMode;
@@ -65,6 +67,7 @@ export interface StudioSnapshot {
   activeNotes: string[];
   isRecording: boolean;
   playingTakeId: string | null;
+  loopEnabled: boolean;
   takes: RecordedTake[];
 }
 
@@ -97,7 +100,7 @@ export class StudioController {
   readonly spatial = new SpatialMappingEngine();
   readonly audio = new AudioEngine();
   readonly instrument = new InstrumentEngine(this.audio);
-  readonly recording = new RecordingEngine(this.storage, this.instrument);
+  readonly recording = new RecordingEngine(this.storage, this.audio, this.instrument);
 
   private mirrored = true;
   private showLandmarks = true;
@@ -362,6 +365,7 @@ export class StudioController {
 
     this.recording.events.on('recordingChange', () => this.emitSnapshot(true));
     this.recording.events.on('playingTakeIdChange', () => this.emitSnapshot(true));
+    this.recording.events.on('loopChange', () => this.emitSnapshot(true));
     this.recording.events.on('takesChanged', () => this.emitSnapshot(true));
   }
 
@@ -473,6 +477,19 @@ export class StudioController {
     this.recording.exportTakeJson(takeId);
   }
 
+  exportTakeAudio(takeId: string): void {
+    this.recording.exportTakeAudio(takeId);
+  }
+
+  setLoopEnabled(enabled: boolean): void {
+    this.recording.setLoopEnabled(enabled);
+  }
+
+  setPinchSensitivity(preset: PinchSensitivityPreset): void {
+    this.gesture.setSensitivityPreset(preset);
+    this.emitSnapshot(true);
+  }
+
   setKeyLayout(layout: KeyLayoutId): void {
     this.spatial.setLayout(layout);
     this.emitSnapshot(true);
@@ -573,6 +590,7 @@ export class StudioController {
       rightDetected: this.lastGestureFrame?.right.detected ?? false,
       rightPinching: this.lastGestureFrame?.right.isPinching ?? false,
       rightPinchRatio: this.lastGestureFrame?.right.pinchRatio ?? 1,
+      pinchSensitivity: this.gesture.getSensitivityPreset(),
       leftDetected: this.lastGestureFrame?.left.detected ?? false,
       leftPinching: this.lastGestureFrame?.left.isPinching ?? false,
       leftControlMode: this.gesture.getLeftControlMode(),
@@ -593,6 +611,7 @@ export class StudioController {
       activeNotes: this.instrument.getActiveNotes(),
       isRecording: this.recording.getIsRecording(),
       playingTakeId: this.recording.getPlayingTakeId(),
+      loopEnabled: this.recording.isLoopEnabled(),
       takes: this.recording.getTakes(),
     };
   }

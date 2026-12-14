@@ -15,7 +15,8 @@ Real-time, hands-free air instrument studio running completely locally in Chrome
 - **Interactive Air Calibration**: 2-corner guided air calibration (capture corners hands-free via right-hand pinch or via button) with persistence in IndexedDB.
 - **Configurable Left-Hand Controls**: Switch the left hand between Sustain Pedal (pinch), Octave Shift (vertical height), Expression Volume (vertical height), or Off (in Air Drums mode, the left hand directly plays drum pads).
 - **Studio Audio Chain & Metronome**: Polyphonic Tone.js instruments routed through a studio compressor, stereo reverb, master gain, limiter, live output meter, and built-in 60–180 BPM metronome with 4-beat visual indicator.
-- **Performance Recorder**: Record, play back (automatically using each take's recorded instrument), export as JSON, and delete takes stored locally in IndexedDB.
+- **Performance Recorder & Loop Layering**: Record both timestamped note events and live Web Audio (`MediaRecorder` `.webm`/`.ogg`) audio blobs into IndexedDB, loop saved takes while recording new instrument layers on top, and download takes as either studio audio or JSON.
+- **Pinch Sensitivity Presets**: Switch between `Tight`, `Balanced`, and `Easy` scale-normalized pinch thresholds in real time.
 - **Localization**: Instant English (`en`) and Khmer (`km`) UI language toggle.
 - **Privacy First**: Zero backend and zero cloud video upload. All computer vision and audio processing run locally in your browser.
 

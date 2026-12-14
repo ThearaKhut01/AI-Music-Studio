@@ -127,6 +127,26 @@ describe('GestureEngine (scale-invariant pinch & hysteresis)', () => {
     engine.processFrame(makeFrame(80, [makeSyntheticHand('Left', 0.2, 0.2, 0.2, 0.6)]));
     expect(octaves[octaves.length - 1]).toBe(1);
   });
+
+  it('applies pinch sensitivity presets while keeping scale normalization', () => {
+    const engine = new GestureEngine();
+    let starts = 0;
+    engine.events.on('pinchStart', () => {
+      starts++;
+    });
+
+    // At ratio 0.33, 'tight' (start 0.24) does not trigger
+    engine.setSensitivityPreset('tight');
+    engine.processFrame(makeFrame(0, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.33)]));
+    engine.processFrame(makeFrame(50, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.33)]));
+    expect(starts).toBe(0);
+
+    // Switching to 'easy' (start 0.36) triggers cleanly at ratio 0.33
+    engine.setSensitivityPreset('easy');
+    engine.processFrame(makeFrame(100, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.33)]));
+    engine.processFrame(makeFrame(130, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.33)]));
+    expect(starts).toBe(1);
+  });
 });
 
 describe('SpatialMappingEngine (calibration & key mapping)', () => {

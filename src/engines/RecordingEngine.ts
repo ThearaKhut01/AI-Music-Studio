@@ -1,4 +1,5 @@
 import { StorageService } from '@/services/StorageService';
+import { AudioEngine } from './AudioEngine';
 import { TypedEventBus } from './EventBus';
 import { InstrumentEngine } from './InstrumentEngine';
 import type { RecordedNoteEvent, RecordedTake } from './types';
@@ -6,25 +7,42 @@ import type { RecordedNoteEvent, RecordedTake } from './types';
 export interface RecordingEngineEvents {
   recordingChange: boolean;
   playingTakeIdChange: string | null;
+  loopChange: boolean;
   takesChanged: RecordedTake[];
+}
+
+function pickSupportedAudioMime(): string {
+  if (typeof MediaRecorder === 'undefined') return '';
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+  for (const mime of candidates) {
+    if (MediaRecorder.isTypeSupported(mime)) return mime;
+  }
+  return '';
 }
 
 export class RecordingEngine {
   readonly events = new TypedEventBus<RecordingEngineEvents>();
 
   private readonly storage: StorageService;
+  private readonly audio: AudioEngine;
   private readonly instrument: InstrumentEngine;
 
   private isRecording = false;
   private recordStartMs = 0;
   private buffer: RecordedNoteEvent[] = [];
 
+  private mediaRecorder: MediaRecorder | null = null;
+  private audioChunks: Blob[] = [];
+  private activeAudioMime = '';
+
   private playingTakeId: string | null = null;
+  private loopEnabled = false;
   private playbackTimers: number[] = [];
   private takes: RecordedTake[] = [];
 
-  constructor(storage: StorageService, instrument: InstrumentEngine) {
+  constructor(storage: StorageService, audio: AudioEngine, instrument: InstrumentEngine) {
     this.storage = storage;
+    this.audio = audio;
     this.instrument = instrument;
   }
 
@@ -46,11 +64,41 @@ export class RecordingEngine {
     return this.playingTakeId;
   }
 
+  isLoopEnabled(): boolean {
+    return this.loopEnabled;
+  }
+
+  setLoopEnabled(enabled: boolean): void {
+    this.loopEnabled = enabled;
+    this.events.emit('loopChange', enabled);
+  }
+
   startRecording(): void {
-    this.stopPlayback();
+    // Allow recording over a looping take for live layering; stop non-looping playback
+    if (this.playingTakeId && !this.loopEnabled) {
+      this.stopPlayback();
+    }
     this.buffer = [];
+    this.audioChunks = [];
     this.recordStartMs = performance.now();
     this.isRecording = true;
+
+    const stream = this.audio.getRecordableStream();
+    if (stream && typeof MediaRecorder !== 'undefined') {
+      try {
+        this.activeAudioMime = pickSupportedAudioMime();
+        this.mediaRecorder = this.activeAudioMime
+          ? new MediaRecorder(stream, { mimeType: this.activeAudioMime })
+          : new MediaRecorder(stream);
+        this.mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data.size > 0) this.audioChunks.push(ev.data);
+        };
+        this.mediaRecorder.start(250);
+      } catch {
+        this.mediaRecorder = null;
+      }
+    }
+
     this.events.emit('recordingChange', true);
   }
 
@@ -81,7 +129,9 @@ export class RecordingEngine {
     this.isRecording = false;
     this.events.emit('recordingChange', false);
 
-    if (this.buffer.length === 0) {
+    const audioBlob = await this.finalizeAudioRecorder();
+
+    if (this.buffer.length === 0 && !audioBlob) {
       return null;
     }
 
@@ -100,6 +150,7 @@ export class RecordingEngine {
       durationMs,
       instrument: instId,
       events: [...this.buffer],
+      ...(audioBlob ? { audioBlob, audioMimeType: this.activeAudioMime || audioBlob.type } : {}),
     };
 
     this.buffer = [];
@@ -109,6 +160,31 @@ export class RecordingEngine {
     return take;
   }
 
+  private finalizeAudioRecorder(): Promise<Blob | null> {
+    const rec = this.mediaRecorder;
+    this.mediaRecorder = null;
+    if (!rec || rec.state === 'inactive') {
+      return Promise.resolve(null);
+    }
+
+    return new Promise((resolve) => {
+      rec.onstop = () => {
+        const chunks = this.audioChunks;
+        this.audioChunks = [];
+        if (chunks.length === 0) {
+          resolve(null);
+          return;
+        }
+        resolve(new Blob(chunks, { type: this.activeAudioMime || 'audio/webm' }));
+      };
+      try {
+        rec.stop();
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
   playTake(takeId: string): void {
     this.stopPlayback();
     const take = this.takes.find((t) => t.id === takeId);
@@ -116,9 +192,15 @@ export class RecordingEngine {
 
     this.playingTakeId = take.id;
     this.events.emit('playingTakeIdChange', take.id);
+    this.scheduleTakePass(take);
+  }
+
+  private scheduleTakePass(take: RecordedTake): void {
+    if (this.playingTakeId !== take.id) return;
 
     for (const ev of take.events) {
       const timerId = window.setTimeout(() => {
+        if (this.playingTakeId !== take.id) return;
         if (ev.type === 'noteOn') {
           this.instrument.noteOn(ev.note, ev.midi, ev.velocity, 'playback', take.instrument);
         } else {
@@ -129,8 +211,14 @@ export class RecordingEngine {
     }
 
     const endTimer = window.setTimeout(() => {
-      this.stopPlayback();
-    }, take.durationMs + 450);
+      if (this.playingTakeId !== take.id) return;
+      if (this.loopEnabled) {
+        this.playbackTimers = [];
+        this.scheduleTakePass(take);
+      } else {
+        this.stopPlayback();
+      }
+    }, take.durationMs + 250);
     this.playbackTimers.push(endTimer);
   }
 
@@ -149,11 +237,26 @@ export class RecordingEngine {
   exportTakeJson(takeId: string): void {
     const take = this.takes.find((t) => t.id === takeId);
     if (!take || typeof document === 'undefined') return;
-    const blob = new Blob([JSON.stringify(take, null, 2)], { type: 'application/json' });
+    const { audioBlob: _ignored, ...serializable } = take;
+    const blob = new Blob([JSON.stringify(serializable, null, 2)], { type: 'application/json' });
+    this.triggerDownload(blob, `${take.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`);
+  }
+
+  exportTakeAudio(takeId: string): void {
+    const take = this.takes.find((t) => t.id === takeId);
+    if (!take?.audioBlob || typeof document === 'undefined') return;
+    const ext = take.audioMimeType?.includes('ogg') ? 'ogg' : 'webm';
+    this.triggerDownload(
+      take.audioBlob,
+      `${take.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.${ext}`,
+    );
+  }
+
+  private triggerDownload(blob: Blob, filename: string): void {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${take.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -171,6 +274,14 @@ export class RecordingEngine {
 
   dispose(): void {
     this.stopPlayback();
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      try {
+        this.mediaRecorder.stop();
+      } catch {
+        // ignore
+      }
+    }
+    this.mediaRecorder = null;
     this.isRecording = false;
     this.events.clear();
   }

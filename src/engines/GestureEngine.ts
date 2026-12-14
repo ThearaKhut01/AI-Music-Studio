@@ -6,6 +6,7 @@ import type {
   LeftHandControlMode,
   LeftHandGestureState,
   PinchEvent,
+  PinchSensitivityPreset,
   RightHandGestureState,
   TrackedHand,
   Vec2,
@@ -30,6 +31,15 @@ export const DEFAULT_GESTURE_CONFIG: GestureEngineConfig = {
   debounceMs: 28,
   retriggerCooldownMs: 45,
   positionAlpha: 0.45,
+};
+
+export const PINCH_PRESETS: Record<
+  PinchSensitivityPreset,
+  Pick<GestureEngineConfig, 'pinchStartRatio' | 'pinchReleaseRatio' | 'debounceMs'>
+> = {
+  tight: { pinchStartRatio: 0.24, pinchReleaseRatio: 0.38, debounceMs: 36 },
+  balanced: { pinchStartRatio: 0.30, pinchReleaseRatio: 0.44, debounceMs: 28 },
+  easy: { pinchStartRatio: 0.36, pinchReleaseRatio: 0.50, debounceMs: 20 },
 };
 
 export interface GestureEngineEvents {
@@ -96,6 +106,7 @@ export class GestureEngine {
   readonly events = new TypedEventBus<GestureEngineEvents>();
 
   private config: GestureEngineConfig;
+  private sensitivityPreset: PinchSensitivityPreset = 'balanced';
   private leftControlMode: LeftHandControlMode = 'sustain';
 
   private rightTracker: HandPinchTracker = this.createTracker();
@@ -118,6 +129,15 @@ export class GestureEngine {
       lastTimestampMs: 0,
       smoothedIndex: null,
     };
+  }
+
+  getSensitivityPreset(): PinchSensitivityPreset {
+    return this.sensitivityPreset;
+  }
+
+  setSensitivityPreset(preset: PinchSensitivityPreset): void {
+    this.sensitivityPreset = preset;
+    this.config = { ...this.config, ...PINCH_PRESETS[preset] };
   }
 
   setLeftControlMode(mode: LeftHandControlMode): void {

@@ -42,6 +42,12 @@ export interface TranslationDictionary {
   synthFilterLabel: string;
   metronomeLabel: string;
   exportTake: string;
+  exportAudio: string;
+  loopTake: string;
+  pinchSensitivityLabel: string;
+  sensitivityTight: string;
+  sensitivityBalanced: string;
+  sensitivityEasy: string;
   drumsTwoHandHint: string;
   keyLayoutLabel: string;
   layoutTwoOctaves: string;
@@ -124,6 +130,12 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     synthFilterLabel: 'Filter Sweep (Y)',
     metronomeLabel: 'Metronome',
     exportTake: 'Export JSON',
+    exportAudio: 'Download Audio',
+    loopTake: 'Loop Playback',
+    pinchSensitivityLabel: 'Pinch Sensitivity',
+    sensitivityTight: 'Tight (Precise)',
+    sensitivityBalanced: 'Balanced',
+    sensitivityEasy: 'Easy (Light)',
     drumsTwoHandHint: 'Two-hand Air Drums active • Pinch with either hand over a pad to strike',
     keyLayoutLabel: 'Scale & Keys',
     layoutTwoOctaves: 'C Major • 2 Octaves (14 Keys)',
@@ -204,6 +216,12 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     synthFilterLabel: 'តម្រងសំឡេង (Y)',
     metronomeLabel: 'មេត្រូណូម',
     exportTake: 'នាំចេញ JSON',
+    exportAudio: 'ទាញយកសំឡេង',
+    loopTake: 'ចាក់ឡើងវិញជារង្វង់',
+    pinchSensitivityLabel: 'ភាពរសើបនៃការខ្ទាស់',
+    sensitivityTight: 'តឹង (ច្បាស់លាស់)',
+    sensitivityBalanced: 'មានតុល្យភាព',
+    sensitivityEasy: 'ងាយស្រួល (ស្រាល)',
     drumsTwoHandHint: 'ស្គរអាកាសដៃទាំងពីរដំណើរការ • ខ្ទាស់ដៃណាមួយលើបន្ទះដើម្បីវាយស្គរ',
     keyLayoutLabel: 'មាត្រដ្ឋាន និងគ្រាប់ចុច',
     layoutTwoOctaves: 'C Major • 2 អុកតាវ (14 គ្រាប់)',

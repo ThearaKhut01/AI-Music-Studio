@@ -138,6 +138,8 @@ export interface RecordedNoteEvent {
   timeOffsetMs: number;
 }
 
+export type PinchSensitivityPreset = 'tight' | 'balanced' | 'easy';
+
 export interface RecordedTake {
   id: string;
   name: string;
@@ -145,4 +147,6 @@ export interface RecordedTake {
   durationMs: number;
   instrument: InstrumentId;
   events: RecordedNoteEvent[];
+  audioBlob?: Blob;
+  audioMimeType?: string;
 }

@@ -30,6 +30,7 @@ import type {
   RootNoteName,
   SpatialMappingState,
   TrackingDelegate,
+  TrackingDelegatePreference,
   TrackingStatus,
   Vec2,
 } from '@/engines/types';
@@ -84,10 +85,12 @@ export interface StudioSnapshot {
   cameras: CameraDeviceOption[];
   selectedCameraId: string | null;
   mirrored: boolean;
+  swapHands: boolean;
   showLandmarks: boolean;
   trackingStatus: TrackingStatus;
   trackingError: string | null;
   trackingDelegate: TrackingDelegate;
+  trackingDelegatePref: TrackingDelegatePreference;
   audioUnlocked: boolean;
   masterVolume: number;
   reverbWet: number;
@@ -170,6 +173,7 @@ export class StudioController {
   readonly videoRecording = new VideoRecordingEngine(this.audio);
 
   private mirrored = true;
+  private swapHands = false;
   private showLandmarks = true;
   private chordMode = false;
   private playMode: PlayMode = 'lock';
@@ -253,9 +257,21 @@ export class StudioController {
       if (typeof savedPrefs.mirrored === 'boolean') {
         this.mirrored = savedPrefs.mirrored;
         this.tracking.setMirrored(savedPrefs.mirrored);
+        this.videoRecording.setMirrored(savedPrefs.mirrored);
+      }
+      if (typeof savedPrefs.swapHands === 'boolean') {
+        this.swapHands = savedPrefs.swapHands;
+        this.tracking.setSwapHands(savedPrefs.swapHands);
       }
       if (typeof savedPrefs.showLandmarks === 'boolean') {
         this.showLandmarks = savedPrefs.showLandmarks;
+      }
+      if (
+        savedPrefs.trackingDelegatePref === 'auto' ||
+        savedPrefs.trackingDelegatePref === 'GPU' ||
+        savedPrefs.trackingDelegatePref === 'CPU'
+      ) {
+        void this.tracking.setDelegatePreference(savedPrefs.trackingDelegatePref);
       }
       if (savedPrefs.locale === 'en' || savedPrefs.locale === 'km') {
         this.locale = savedPrefs.locale;
@@ -281,7 +297,9 @@ export class StudioController {
       delayWet: this.audio.getDelayWet(),
       metronomeBpm: this.audio.getMetronomeBpm(),
       mirrored: this.mirrored,
+      swapHands: this.swapHands,
       showLandmarks: this.showLandmarks,
+      trackingDelegatePref: this.tracking.getDelegatePreference(),
       locale: this.locale,
     });
   }
@@ -642,12 +660,27 @@ export class StudioController {
     this.emitSnapshot(true);
   }
 
+  setSwapHands(swap: boolean): void {
+    this.swapHands = swap;
+    this.tracking.setSwapHands(swap);
+    this.gesture.reset();
+    this.releaseActiveAirNotes();
+    this.persistPreferences();
+    this.emitSnapshot(true);
+  }
+
   startVideoRecording(): void {
     this.videoRecording.start();
   }
 
   stopVideoRecording(): void {
     this.videoRecording.stop();
+  }
+
+  async setTrackingDelegatePreference(pref: TrackingDelegatePreference): Promise<void> {
+    await this.tracking.setDelegatePreference(pref);
+    this.persistPreferences();
+    this.emitSnapshot(true);
   }
 
   setShowLandmarks(show: boolean): void {
@@ -846,10 +879,12 @@ export class StudioController {
       cameras: this.cameras,
       selectedCameraId: this.camera.getActiveDeviceId(),
       mirrored: this.mirrored,
+      swapHands: this.swapHands,
       showLandmarks: this.showLandmarks,
       trackingStatus: this.tracking.getStatus(),
       trackingError: this.trackingError,
       trackingDelegate: this.tracking.getDelegate(),
+      trackingDelegatePref: this.tracking.getDelegatePreference(),
       audioUnlocked: this.audio.isUnlocked(),
       masterVolume: this.audio.getMasterVolume(),
       reverbWet: this.audio.getReverbWet(),

@@ -17,6 +17,10 @@ export interface TranslationDictionary {
   trackingError: string;
   delegateGpu: string;
   delegateCpu: string;
+  trackingEngineLabel: string;
+  trackingEngineAuto: string;
+  trackingEngineGpu: string;
+  trackingEngineCpu: string;
   audioUnlocked: string;
   audioLocked: string;
   enableAudio: string;
@@ -88,6 +92,7 @@ export interface TranslationDictionary {
   midiOutNone: string;
   cameraDevice: string;
   mirrorVideo: string;
+  swapHandsLabel: string;
   showLandmarks: string;
   activeNote: string;
   hoveredKey: string;
@@ -130,6 +135,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     trackingError: 'Tracking Error',
     delegateGpu: 'GPU',
     delegateCpu: 'CPU Fallback',
+    trackingEngineLabel: 'Tracking Engine',
+    trackingEngineAuto: 'Auto (GPU → CPU)',
+    trackingEngineGpu: 'GPU (WebGL)',
+    trackingEngineCpu: 'CPU (Compatible)',
     audioUnlocked: 'Audio Ready',
     audioLocked: 'Audio Locked',
     enableAudio: 'Enable Audio',
@@ -201,6 +210,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     midiOutNone: 'No external MIDI outputs detected',
     cameraDevice: 'Camera Input',
     mirrorVideo: 'Mirror Preview',
+    swapHandsLabel: 'Swap L/R Hands',
     showLandmarks: 'Hand Overlay',
     activeNote: 'Playing',
     hoveredKey: 'Aiming',
@@ -241,6 +251,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     trackingError: 'កំហុសការតាមដាន',
     delegateGpu: 'GPU',
     delegateCpu: 'CPU បម្រុង',
+    trackingEngineLabel: 'ម៉ាស៊ីនតាមដានដៃ',
+    trackingEngineAuto: 'ស្វ័យប្រវត្តិ (GPU → CPU)',
+    trackingEngineGpu: 'GPU (WebGL)',
+    trackingEngineCpu: 'CPU (ទូទៅ)',
     audioUnlocked: 'សំឡេងរួចរាល់',
     audioLocked: 'សំឡេងជាប់សោ',
     enableAudio: 'បើកសំឡេង',
@@ -312,6 +326,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     midiOutNone: 'រកមិនឃើញឧបករណ៍ MIDI ខាងក្រៅទេ',
     cameraDevice: 'ឧបករណ៍កាមេរ៉ា',
     mirrorVideo: 'ឆ្លុះកញ្ចក់វីដេអូ',
+    swapHandsLabel: 'ប្តូរដៃឆ្វេង/ស្តាំ',
     showLandmarks: 'បង្ហាញចំណុចដៃ',
     activeNote: 'កំពុងលេង',
     hoveredKey: 'កំពុងតម្រង់',

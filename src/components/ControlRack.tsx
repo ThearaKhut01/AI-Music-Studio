@@ -1,3 +1,4 @@
+import * as React from 'react';
 import {
   Cable,
   Circle,
@@ -16,11 +17,13 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { StudioController, StudioSnapshot } from '@/controllers/StudioController';
+import { detectActiveWebGLRenderer } from '@/engines/HandTrackingEngine';
 import type {
   KeyLayoutId,
   LeftHandControlMode,
   PinchSensitivityPreset,
   RootNoteName,
+  TrackingDelegatePreference,
 } from '@/engines/types';
 import type { TranslationDictionary } from '@/i18n/translations';
 import { Badge } from './ui/badge';
@@ -39,6 +42,7 @@ function formatDuration(ms: number): string {
 }
 
 export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
+  const gpuRenderer = React.useMemo(() => detectActiveWebGLRenderer(), []);
   // Visual pinch meter: ratio 0.15 (full pinch) .. 0.85 (open hand)
   const pinchProgress = Math.min(
     100,
@@ -392,6 +396,27 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
             />
           </div>
 
+          {/* Tracking Engine (GPU / CPU Switcher) */}
+          <div className="space-y-1 pt-1">
+            <label className="text-xs text-zinc-400">{t.trackingEngineLabel}</label>
+            <select
+              value={snapshot.trackingDelegatePref}
+              onChange={(e) =>
+                void controller.setTrackingDelegatePreference(
+                  e.target.value as TrackingDelegatePreference,
+                )
+              }
+              className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
+            >
+              <option value="auto">{t.trackingEngineAuto}</option>
+              <option value="GPU">{t.trackingEngineGpu}</option>
+              <option value="CPU">{t.trackingEngineCpu}</option>
+            </select>
+            <p className="truncate font-mono text-[10px] text-zinc-500" title={gpuRenderer}>
+              WebGL: {gpuRenderer}
+            </p>
+          </div>
+
           {/* Camera Input & Toggles */}
           {snapshot.cameras.length > 0 && (
             <div className="space-y-1 pt-1">
@@ -419,6 +444,15 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
                 className="rounded accent-emerald-500"
               />
               {t.mirrorVideo}
+            </label>
+            <label className="flex items-center gap-2 text-zinc-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={snapshot.swapHands}
+                onChange={(e) => controller.setSwapHands(e.target.checked)}
+                className="rounded accent-emerald-500"
+              />
+              {t.swapHandsLabel}
             </label>
             <label className="flex items-center gap-2 text-zinc-300 cursor-pointer">
               <input

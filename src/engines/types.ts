@@ -20,6 +20,7 @@ export interface TrackedHand {
 }
 
 export type TrackingDelegate = 'GPU' | 'CPU';
+export type TrackingDelegatePreference = 'auto' | 'GPU' | 'CPU';
 
 export interface HandTrackingFrame {
   timestampMs: number;
@@ -123,7 +124,9 @@ export interface StudioPreferences {
   delayWet: number;
   metronomeBpm: number;
   mirrored: boolean;
+  swapHands: boolean;
   showLandmarks: boolean;
+  trackingDelegatePref: TrackingDelegatePreference;
   locale: 'en' | 'km';
 }
 

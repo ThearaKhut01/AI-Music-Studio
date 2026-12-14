@@ -6,6 +6,7 @@ import type {
   Landmark3D,
   TrackedHand,
   TrackingDelegate,
+  TrackingDelegatePreference,
   TrackingStatus,
 } from './types';
 
@@ -20,16 +21,37 @@ const LOCAL_WASM_PATH = '/mediapipe/wasm';
 const MODEL_ASSET_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
+export function detectActiveWebGLRenderer(): string {
+  if (typeof document === 'undefined') return 'Unknown';
+  try {
+    const canvas = document.createElement('canvas');
+    const gl =
+      (canvas.getContext('webgl2', { powerPreference: 'high-performance' }) as WebGL2RenderingContext | null) ??
+      (canvas.getContext('webgl', { powerPreference: 'high-performance' }) as WebGLRenderingContext | null);
+    if (!gl) return 'WebGL Unavailable';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = ext
+      ? (gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) as string)
+      : (gl.getParameter(gl.RENDERER) as string);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return renderer || 'WebGL';
+  } catch {
+    return 'Unknown';
+  }
+}
+
 export class HandTrackingEngine {
   readonly events = new TypedEventBus<HandTrackingEngineEvents>();
 
   private landmarker: HandLandmarker | null = null;
   private status: TrackingStatus = 'idle';
   private delegate: TrackingDelegate = 'GPU';
+  private delegatePreference: TrackingDelegatePreference = 'auto';
   private running = false;
   private rafId: number | null = null;
   private videoElement: HTMLVideoElement | null = null;
   private mirrored = true;
+  private swapHands = false;
   private lastVideoTime = -1;
   private fpsSamples: number[] = [];
   private lastFrameTimestamp = 0;
@@ -42,8 +64,44 @@ export class HandTrackingEngine {
     return this.delegate;
   }
 
+  getDelegatePreference(): TrackingDelegatePreference {
+    return this.delegatePreference;
+  }
+
+  async setDelegatePreference(pref: TrackingDelegatePreference): Promise<boolean> {
+    if (this.delegatePreference === pref && this.landmarker) {
+      return true;
+    }
+    this.delegatePreference = pref;
+
+    // If already loaded or running, hot-swap the MediaPipe delegate cleanly
+    if (this.landmarker || this.running) {
+      const wasRunning = this.running;
+      const video = this.videoElement;
+      this.stopTracking();
+      if (this.landmarker) {
+        this.landmarker.close();
+        this.landmarker = null;
+      }
+      const ok = await this.initialize();
+      if (ok && wasRunning && video) {
+        this.startTracking(video);
+      }
+      return ok;
+    }
+    return true;
+  }
+
   setMirrored(mirrored: boolean): void {
     this.mirrored = mirrored;
+  }
+
+  setSwapHands(swap: boolean): void {
+    this.swapHands = swap;
+  }
+
+  getSwapHands(): boolean {
+    return this.swapHands;
   }
 
   async initialize(): Promise<boolean> {
@@ -56,13 +114,27 @@ export class HandTrackingEngine {
     try {
       const vision = await FilesetResolver.forVisionTasks(LOCAL_WASM_PATH);
 
-      try {
-        this.landmarker = await this.createLandmarker(vision, 'GPU');
-        this.delegate = 'GPU';
-      } catch {
-        // Automatic fallback to CPU delegate when WebGL/GPU delegate fails
+      if (this.delegatePreference === 'CPU') {
         this.landmarker = await this.createLandmarker(vision, 'CPU');
         this.delegate = 'CPU';
+      } else if (this.delegatePreference === 'GPU') {
+        try {
+          this.landmarker = await this.createLandmarker(vision, 'GPU');
+          this.delegate = 'GPU';
+        } catch {
+          // Graceful fallback if GPU/WebGL delegate is unavailable on this device
+          this.landmarker = await this.createLandmarker(vision, 'CPU');
+          this.delegate = 'CPU';
+        }
+      } else {
+        try {
+          this.landmarker = await this.createLandmarker(vision, 'GPU');
+          this.delegate = 'GPU';
+        } catch {
+          // Automatic fallback to CPU delegate when WebGL/GPU delegate fails
+          this.landmarker = await this.createLandmarker(vision, 'CPU');
+          this.delegate = 'CPU';
+        }
       }
 
       this.events.emit('delegate', this.delegate);
@@ -164,9 +236,7 @@ export class HandTrackingEngine {
         const rawCategory = handednessEntry?.categoryName === 'Left' ? 'Left' : 'Right';
         const confidence = handednessEntry?.score ?? 0;
 
-        // For an unmirrored front-camera stream rendered with horizontal mirror:
-        // MediaPipe reports 'Left' for the user's physical right hand.
-        const side: HandSide = this.mirrored
+        const side: HandSide = this.swapHands
           ? rawCategory === 'Left'
             ? 'Right'
             : 'Left'

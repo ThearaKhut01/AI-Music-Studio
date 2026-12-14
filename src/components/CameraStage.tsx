@@ -75,43 +75,64 @@ function drawOverlay(
 
   const activeSet = new Set(payload.activeNotes);
   const hoveredIdx = payload.spatial.hoveredKeyIndex;
+  const leftHoveredIdx = payload.leftSpatial.hoveredKeyIndex;
+  const isDrums = payload.instrumentId === 'air-drums';
 
   for (const key of payload.keys) {
     const kx = bx + key.leftNorm * bw;
     const kw = (key.rightNorm - key.leftNorm) * bw;
+    const ky = by + key.topNorm * bh;
+    const kh = (key.bottomNorm - key.topNorm) * bh;
     const isActive = activeSet.has(key.noteName);
-    const isHovered = hoveredIdx === key.index;
+    const isRightHovered = hoveredIdx === key.index;
+    const isLeftHovered = isDrums && leftHoveredIdx === key.index;
 
     if (isActive) {
-      const grad = ctx.createLinearGradient(kx, by, kx, by + bh);
-      grad.addColorStop(0, 'rgba(16, 185, 129, 0.58)');
-      grad.addColorStop(1, 'rgba(6, 182, 212, 0.25)');
+      const grad = ctx.createLinearGradient(kx, ky, kx, ky + kh);
+      grad.addColorStop(0, isDrums ? 'rgba(244, 63, 94, 0.62)' : 'rgba(16, 185, 129, 0.58)');
+      grad.addColorStop(1, isDrums ? 'rgba(251, 146, 60, 0.28)' : 'rgba(6, 182, 212, 0.25)');
       ctx.fillStyle = grad;
-      ctx.fillRect(kx + 1, by + 1, Math.max(1, kw - 2), bh - 2);
-    } else if (isHovered) {
+      ctx.fillRect(kx + 2, ky + 2, Math.max(1, kw - 4), Math.max(1, kh - 4));
+    } else if (isRightHovered) {
       ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
-      ctx.fillRect(kx + 1, by + 1, Math.max(1, kw - 2), bh - 2);
+      ctx.fillRect(kx + 2, ky + 2, Math.max(1, kw - 4), Math.max(1, kh - 4));
+    } else if (isLeftHovered) {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+      ctx.fillRect(kx + 2, ky + 2, Math.max(1, kw - 4), Math.max(1, kh - 4));
     }
 
-    // Lane divider
+    // Lane / pad divider
     ctx.strokeStyle = isActive
-      ? 'rgba(52, 211, 153, 0.85)'
-      : isHovered
-        ? 'rgba(34, 211, 238, 0.7)'
-        : 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = isActive || isHovered ? 1.5 : 1;
-    ctx.strokeRect(kx + 0.5, by + 0.5, Math.max(1, kw - 1), bh - 1);
+      ? isDrums
+        ? 'rgba(251, 113, 133, 0.92)'
+        : 'rgba(52, 211, 153, 0.85)'
+      : isRightHovered
+        ? 'rgba(34, 211, 238, 0.78)'
+        : isLeftHovered
+          ? 'rgba(251, 191, 36, 0.78)'
+          : 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = isActive || isRightHovered || isLeftHovered ? 1.8 : 1;
+    ctx.strokeRect(kx + 0.5, ky + 0.5, Math.max(1, kw - 1), Math.max(1, kh - 1));
 
-    // Key note label at bottom of lane
-    ctx.font = `${isActive ? '700' : '500'} ${Math.max(10, Math.min(13, kw * 0.34))}px "JetBrains Mono", monospace`;
+    // Label
+    const fontSize = isDrums
+      ? Math.max(11, Math.min(16, kw * 0.14))
+      : Math.max(10, Math.min(13, kw * 0.34));
+    ctx.font = `${isActive ? '700' : '600'} ${fontSize}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
+    ctx.textBaseline = isDrums ? 'middle' : 'bottom';
     ctx.fillStyle = isActive
-      ? '#ecfdf5'
-      : isHovered
+      ? '#ffffff'
+      : isRightHovered
         ? '#cffafe'
-        : 'rgba(244, 244, 245, 0.72)';
-    ctx.fillText(key.noteName, kx + kw / 2, by + bh - 8);
+        : isLeftHovered
+          ? '#fef3c7'
+          : 'rgba(244, 244, 245, 0.78)';
+    ctx.fillText(
+      isDrums ? key.label : key.noteName,
+      kx + kw / 2,
+      isDrums ? ky + kh / 2 : ky + kh - 8,
+    );
   }
 
   // Outer calibrated frame border
@@ -194,6 +215,22 @@ function drawOverlay(
     ctx.arc(ix, iy, 3.5, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
+    ctx.restore();
+  }
+
+  // 5. Left-hand reticle in Air Drums mode
+  const left = payload.gestureFrame?.left;
+  if (isDrums && left?.detected && left.indexTip) {
+    const lx = toX(left.indexTip.x);
+    const ly = toY(left.indexTip.y);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(lx, ly, left.isPinching ? 16 : 11, 0, Math.PI * 2);
+    ctx.fillStyle = left.isPinching ? 'rgba(251, 191, 36, 0.45)' : 'rgba(251, 191, 36, 0.2)';
+    ctx.fill();
+    ctx.lineWidth = left.isPinching ? 3 : 2;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.stroke();
     ctx.restore();
   }
 }

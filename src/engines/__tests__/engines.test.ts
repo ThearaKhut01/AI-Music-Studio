@@ -170,11 +170,29 @@ describe('SpatialMappingEngine (calibration & key mapping)', () => {
     expect(second.hoveredKey?.noteName).toBe('D4');
   });
 
-  it('transposes keys cleanly on octave shift', () => {
-    const base = buildPianoKeys('c-major-1oct', 0);
-    const up = buildPianoKeys('c-major-1oct', 1);
+  it('transposes keys cleanly on octave shift and Air Bass range', () => {
+    const base = buildPianoKeys('c-major-1oct', 0, 'air-piano');
+    const up = buildPianoKeys('c-major-1oct', 1, 'air-piano');
+    const bass = buildPianoKeys('c-major-1oct', 0, 'air-bass');
     expect(base[0].noteName).toBe('C4');
     expect(up[0].noteName).toBe('C5');
     expect(up[0].midi).toBe(base[0].midi + 12);
+    expect(bass[0].noteName).toBe('C2');
+    expect(bass[0].midi).toBe(base[0].midi - 24);
+  });
+
+  it('maps 2D Air Drums 3x2 pad grid independently for right and left hands', () => {
+    const spatial = new SpatialMappingEngine();
+    spatial.setInstrument('air-drums');
+    spatial.setCalibrationBox({ left: 0, right: 1, top: 0, bottom: 1, updatedAt: 1 });
+
+    // Top-left -> HH-CLOSED, Bottom-center -> SNARE, Top-right -> CLAP
+    const leftHand = spatial.mapPoint({ x: 0.15, y: 0.25 }, 'left');
+    const rightHand = spatial.mapPoint({ x: 0.5, y: 0.75 }, 'right');
+    const clap = spatial.mapPoint({ x: 0.85, y: 0.2 }, 'right');
+
+    expect(leftHand.hoveredKey?.noteName).toBe('HH-CLOSED');
+    expect(rightHand.hoveredKey?.noteName).toBe('SNARE');
+    expect(clap.hoveredKey?.noteName).toBe('CLAP');
   });
 });

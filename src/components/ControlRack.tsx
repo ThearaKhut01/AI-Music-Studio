@@ -2,10 +2,12 @@ import {
   Circle,
   Crosshair,
   Disc,
+  Download,
   Play,
   RotateCcw,
   Sliders,
   Square,
+  Timer,
   Trash2,
   Volume2,
 } from 'lucide-react';
@@ -149,33 +151,81 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {/* Scale & Key Layout */}
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-400">{t.keyLayoutLabel}</label>
-            <select
-              value={snapshot.keyLayoutId}
-              onChange={(e) => controller.setKeyLayout(e.target.value as KeyLayoutId)}
-              className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
-            >
-              <option value="c-major-2oct">{t.layoutTwoOctaves}</option>
-              <option value="c-major-1oct">{t.layoutOneOctave}</option>
-              <option value="c-pentatonic-2oct">{t.layoutPentatonic}</option>
-            </select>
-          </div>
+          {/* Scale & Key Layout (melodic instruments only) */}
+          {snapshot.instrumentId !== 'air-drums' && (
+            <div className="space-y-1">
+              <label className="text-xs text-zinc-400">{t.keyLayoutLabel}</label>
+              <select
+                value={snapshot.keyLayoutId}
+                onChange={(e) => controller.setKeyLayout(e.target.value as KeyLayoutId)}
+                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
+              >
+                <option value="c-major-2oct">{t.layoutTwoOctaves}</option>
+                <option value="c-major-1oct">{t.layoutOneOctave}</option>
+                <option value="c-pentatonic-2oct">{t.layoutPentatonic}</option>
+              </select>
+            </div>
+          )}
 
-          {/* Left-Hand Control Mode */}
-          <div className="space-y-1">
-            <label className="text-xs text-zinc-400">{t.leftHandControlLabel}</label>
-            <select
-              value={snapshot.leftControlMode}
-              onChange={(e) => controller.setLeftControlMode(e.target.value as LeftHandControlMode)}
-              className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
-            >
-              <option value="sustain">{t.leftModeSustain}</option>
-              <option value="octave">{t.leftModeOctave}</option>
-              <option value="volume">{t.leftModeVolume}</option>
-              <option value="off">{t.leftModeOff}</option>
-            </select>
+          {/* Left-Hand Control Mode (melodic instruments; in Drums, left hand strikes pads) */}
+          {snapshot.instrumentId !== 'air-drums' && (
+            <div className="space-y-1">
+              <label className="text-xs text-zinc-400">{t.leftHandControlLabel}</label>
+              <select
+                value={snapshot.leftControlMode}
+                onChange={(e) => controller.setLeftControlMode(e.target.value as LeftHandControlMode)}
+                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
+              >
+                <option value="sustain">{t.leftModeSustain}</option>
+                <option value="octave">{t.leftModeOctave}</option>
+                <option value="volume">{t.leftModeVolume}</option>
+                <option value="off">{t.leftModeOff}</option>
+              </select>
+            </div>
+          )}
+
+          {/* Metronome & Tempo */}
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-2.5 space-y-2">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => void controller.setMetronomeEnabled(!snapshot.metronomeEnabled)}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  snapshot.metronomeEnabled
+                    ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
+                    : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-600'
+                }`}
+              >
+                <Timer className="h-3.5 w-3.5" />
+                {t.metronomeLabel}
+              </button>
+              <div className="flex items-center gap-1">
+                {[1, 2, 3, 4].map((beat) => (
+                  <span
+                    key={beat}
+                    className={`h-2 w-2 rounded-full transition-colors ${
+                      snapshot.metronomeEnabled && snapshot.metronomeBeat === beat
+                        ? beat === 1
+                          ? 'bg-emerald-400'
+                          : 'bg-cyan-400'
+                        : 'bg-zinc-700'
+                    }`}
+                  />
+                ))}
+                <span className="ml-1.5 font-mono text-[11px] text-zinc-300">
+                  {snapshot.metronomeBpm} BPM
+                </span>
+              </div>
+            </div>
+            <input
+              type="range"
+              min={60}
+              max={180}
+              step={2}
+              value={snapshot.metronomeBpm}
+              onChange={(e) => controller.setMetronomeBpm(parseInt(e.target.value, 10))}
+              className="w-full accent-emerald-500 cursor-pointer"
+            />
           </div>
 
           {/* Master Volume */}
@@ -330,6 +380,14 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
                         ) : (
                           <Play className="h-3.5 w-3.5 text-emerald-400 fill-current" />
                         )}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => controller.exportTakeJson(take.id)}
+                        title={t.exportTake}
+                      >
+                        <Download className="h-3.5 w-3.5 text-zinc-400 hover:text-cyan-400" />
                       </Button>
                       <Button
                         size="icon"

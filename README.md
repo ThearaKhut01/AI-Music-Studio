@@ -2,15 +2,20 @@
 
 Real-time, hands-free air instrument studio running completely locally in Chrome and Microsoft Edge. Track both hands via webcam using MediaPipe Hand Landmarker, calibrate a personal virtual playing zone in free space, pinch thumb and index finger to play the **Air Piano** with real-time Tone.js Web Audio synthesis, and use your left hand for live musical controls.
 
-## Features (Milestone 1 — Air Piano)
+## Features
 
+- **4 Real-Time Air Instruments**:
+  - **Air Piano**: Warm polyphonic FM electric-acoustic piano (`C Major 2 Octaves`, `1 Octave`, or `Pentatonic`).
+  - **Air Synth**: Fat sawtooth polyphonic lead/pad synth with real-time vertical hand height (`Y`) resonant low-pass filter sweep.
+  - **Air Drums**: Two-hand 6-pad 2D spatial drum kit (`Hi-Hat`, `Open Hat`, `Clap`, `Kick`, `Snare`, `Tom`) — pinch with either right or left hand over any pad to strike.
+  - **Air Bass**: Deep resonant monophonic/polyphonic bass mapped two octaves lower (`C2`–`B3`).
 - **Hands-Free Air Playing**: Move your right index finger across the calibrated virtual playing zone; pinch thumb + index finger to trigger a note and release to stop it.
 - **Scale-Normalized Gesture Recognition**: Pinch detection normalizes thumb-to-index distance by hand scale (palm/wrist reference) with Schmitt-trigger hysteresis and debounce, preventing jitter and working reliably across hand sizes and camera distances.
 - **Two-Hand Tracking with GPU/CPU Fallback**: MediaPipe `@mediapipe/tasks-vision` `HandLandmarker` (`numHands: 2`) using locally bundled WASM assets, preferring GPU delegate and automatically falling back to CPU when WebGL acceleration is unavailable.
 - **Interactive Air Calibration**: 2-corner guided air calibration (capture corners hands-free via right-hand pinch or via button) with persistence in IndexedDB.
-- **Configurable Left-Hand Controls**: Switch the left hand between Sustain Pedal (pinch), Octave Shift (vertical height), Expression Volume (vertical height), or Off.
-- **Real-Time Audio Engine**: Polyphonic Tone.js FM Air Piano routed through a studio compressor, stereo reverb, master gain, limiter, and live output meter, with reliable note release on pinch end, hand loss, tab hide, or Panic (All Notes Off).
-- **Performance Recorder**: Record, play back, and delete Air Piano takes stored locally in IndexedDB.
+- **Configurable Left-Hand Controls**: Switch the left hand between Sustain Pedal (pinch), Octave Shift (vertical height), Expression Volume (vertical height), or Off (in Air Drums mode, the left hand directly plays drum pads).
+- **Studio Audio Chain & Metronome**: Polyphonic Tone.js instruments routed through a studio compressor, stereo reverb, master gain, limiter, live output meter, and built-in 60–180 BPM metronome with 4-beat visual indicator.
+- **Performance Recorder**: Record, play back (automatically using each take's recorded instrument), export as JSON, and delete takes stored locally in IndexedDB.
 - **Localization**: Instant English (`en`) and Khmer (`km`) UI language toggle.
 - **Privacy First**: Zero backend and zero cloud video upload. All computer vision and audio processing run locally in your browser.
 

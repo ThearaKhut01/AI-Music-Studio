@@ -17,6 +17,7 @@ export default defineConfig({
           'vendor-react': ['react', 'react-dom'],
           'vendor-tone': ['tone'],
           'vendor-mediapipe': ['@mediapipe/tasks-vision'],
+          'vendor-three': ['three'],
         },
       },
     },

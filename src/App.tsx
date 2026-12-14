@@ -1,10 +1,12 @@
 import * as React from 'react';
 import {
+  Box,
   Globe,
   HelpCircle,
   Music2,
   Power,
   PowerOff,
+  Sparkles,
   Square,
   Video,
   Volume2,
@@ -14,6 +16,8 @@ import { AirPianoDeck } from '@/components/AirPianoDeck';
 import { CameraStage } from '@/components/CameraStage';
 import { ControlRack } from '@/components/ControlRack';
 import { GestureGuideModal } from '@/components/GestureGuideModal';
+import { SpatialBoxLab } from '@/components/SpatialBoxLab';
+import { VirtualMaestro } from '@/components/VirtualMaestro';
 import { WaveformVisualizer } from '@/components/WaveformVisualizer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,6 +28,7 @@ export function App() {
   const [controller, setController] = React.useState<StudioController | null>(null);
   const [snapshot, setSnapshot] = React.useState<StudioSnapshot | null>(null);
   const [guideOpen, setGuideOpen] = React.useState(false);
+  const [appMode, setAppMode] = React.useState<'studio' | 'maestro' | 'spatial'>('studio');
 
   // Create & dispose StudioController cleanly per effect lifecycle (StrictMode-safe)
   React.useEffect(() => {
@@ -101,23 +106,82 @@ export function App() {
     return `${mins}:${secs}`;
   };
 
+  const switchMode = (nextMode: 'studio' | 'maestro' | 'spatial') => {
+    if (nextMode === appMode) return;
+    if (nextMode !== 'studio') {
+      controller.stopStudio();
+    }
+    setAppMode(nextMode);
+  };
+
   return (
     <div className="studio-grid-bg min-h-screen bg-zinc-950 text-zinc-100">
       {/* Studio Top Bar */}
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400">
               <Music2 className="h-5 w-5" />
             </div>
             <div>
               <h1 className="text-base font-bold tracking-tight text-zinc-100 leading-tight">
-                {t.appTitle}
+                {appMode === 'maestro'
+                  ? 'Virtual Maestro'
+                  : appMode === 'spatial'
+                    ? 'Spatial 3D Box Lab'
+                    : t.appTitle}
               </h1>
-              <p className="text-[11px] text-zinc-400">{t.appSubtitle}</p>
+              <p className="text-[11px] text-zinc-400">
+                {appMode === 'maestro'
+                  ? 'Webcam Orchestra Conductor • Tempo & Dynamics'
+                  : appMode === 'spatial'
+                    ? 'Three.js 3D Glass Cube • Frosted Blur Boxes'
+                    : t.appSubtitle}
+              </p>
+            </div>
+
+            {/* Mode Switcher: Air Studio | Virtual Maestro | Spatial 3D Box */}
+            <div className="ml-1 inline-flex rounded-lg border border-zinc-800 bg-zinc-900/90 p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => switchMode('studio')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                  appMode === 'studio'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Music2 className="h-3.5 w-3.5" />
+                Air Studio
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('maestro')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                  appMode === 'maestro'
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Virtual Maestro
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('spatial')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                  appMode === 'spatial'
+                    ? 'bg-cyan-500/20 text-cyan-300'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Box className="h-3.5 w-3.5" />
+                3D Box / Blur
+              </button>
             </div>
           </div>
 
+          {appMode === 'studio' && (
           <div className="flex flex-wrap items-center gap-2">
             {/* Live Web Audio Oscilloscope */}
             <WaveformVisualizer controller={controller} />
@@ -216,22 +280,29 @@ export function App() {
               )}
             </Button>
           </div>
+          )}
         </div>
       </header>
 
-      {/* Main Studio Workspace */}
-      <main className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-12">
-        {/* Left/Center Performance Stage */}
-        <section className="flex flex-col gap-4 lg:col-span-8 xl:col-span-9">
-          <CameraStage controller={controller} snapshot={snapshot} t={t} />
-          <AirPianoDeck controller={controller} snapshot={snapshot} t={t} />
-        </section>
+      {/* Main Workspace */}
+      {appMode === 'maestro' ? (
+        <VirtualMaestro />
+      ) : appMode === 'spatial' ? (
+        <SpatialBoxLab />
+      ) : (
+        <main className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-12">
+          {/* Left/Center Performance Stage */}
+          <section className="flex flex-col gap-4 lg:col-span-8 xl:col-span-9">
+            <CameraStage controller={controller} snapshot={snapshot} t={t} />
+            <AirPianoDeck controller={controller} snapshot={snapshot} t={t} />
+          </section>
 
-        {/* Right Control & Telemetry Rack */}
-        <aside className="lg:col-span-4 xl:col-span-3">
-          <ControlRack controller={controller} snapshot={snapshot} t={t} />
-        </aside>
-      </main>
+          {/* Right Control & Telemetry Rack */}
+          <aside className="lg:col-span-4 xl:col-span-3">
+            <ControlRack controller={controller} snapshot={snapshot} t={t} />
+          </aside>
+        </main>
+      )}
 
       <GestureGuideModal
         open={guideOpen}

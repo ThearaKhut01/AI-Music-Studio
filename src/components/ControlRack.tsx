@@ -4,6 +4,7 @@ import {
   Disc,
   Download,
   FileAudio,
+  Music,
   Play,
   Repeat,
   RotateCcw,
@@ -220,6 +221,33 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
                   </button>
                 </div>
               </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-zinc-400">{t.playModeLabel}</span>
+                <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => controller.setPlayMode('lock')}
+                    className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                      snapshot.playMode === 'lock'
+                        ? 'bg-zinc-800 text-zinc-100'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {t.playModeLock}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => controller.setPlayMode('glide')}
+                    className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                      snapshot.playMode === 'glide'
+                        ? 'bg-cyan-500/20 text-cyan-300'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {t.playModeGlide}
+                  </button>
+                </div>
+              </div>
             </>
           )}
 
@@ -356,7 +384,7 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
             <label className="flex items-center gap-2 text-zinc-300 cursor-pointer">
               <input
                 type="checkbox"
@@ -374,6 +402,15 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
                 className="rounded accent-emerald-500"
               />
               {t.showLandmarks}
+            </label>
+            <label className="flex items-center gap-2 text-zinc-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={snapshot.airQuickBar}
+                onChange={(e) => controller.setAirQuickBar(e.target.checked)}
+                className="rounded accent-emerald-500"
+              />
+              {t.airQuickBarLabel}
             </label>
           </div>
         </CardContent>
@@ -473,6 +510,14 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
                           <FileAudio className="h-3.5 w-3.5 text-emerald-400 hover:text-emerald-300" />
                         </Button>
                       )}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => controller.exportTakeMidi(take.id)}
+                        title={t.exportMidi}
+                      >
+                        <Music className="h-3.5 w-3.5 text-amber-400 hover:text-amber-300" />
+                      </Button>
                       <Button
                         size="icon"
                         variant="ghost"

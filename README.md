@@ -16,8 +16,9 @@ Real-time, hands-free air instrument studio running completely locally in Chrome
 - **Interactive Air Calibration**: 2-corner guided air calibration (capture corners hands-free via right-hand pinch or via button) with persistence in IndexedDB.
 - **Configurable Left-Hand Controls**: Switch the left hand between Sustain Pedal (pinch), Octave Shift (vertical height), Expression Volume (vertical height), or Off (in Air Drums mode, the left hand directly plays drum pads).
 - **Studio Audio Chain & Metronome**: Polyphonic Tone.js instruments routed through a studio compressor, stereo reverb, master gain, limiter, live output meter, and built-in 60–180 BPM metronome with 4-beat visual indicator.
-- **Performance Recorder & Loop Layering**: Record both timestamped note events and live Web Audio (`MediaRecorder` `.webm`/`.ogg`) audio blobs into IndexedDB, loop saved takes while recording new instrument layers on top, and download takes as either studio audio or JSON.
-- **Pinch Sensitivity Presets**: Switch between `Tight`, `Balanced`, and `Easy` scale-normalized pinch thresholds in real time.
+- **Hands-Free Air Quick-Bar & Legato Slide**: Lift your right index finger above the calibrated zone to pinch-switch between `PIANO`, `SYNTH`, `DRUMS`, `BASS`, and `CHORD` without touching the screen; switch Pinch Glide to **Legato Slide** to glide across notes while holding a pinch.
+- **Performance Recorder, Loop Layering & MIDI/Audio Export**: Record both timestamped note events and live Web Audio (`MediaRecorder` `.webm`/`.ogg`) audio blobs into IndexedDB, loop saved takes while recording new instrument layers on top, and export takes as **Standard MIDI (`.mid`)**, studio audio (`.webm`/`.ogg`), or `.json`.
+- **Pinch Sensitivity Presets & Bilingual Gesture Guide**: Switch between `Tight`, `Balanced`, and `Easy` scale-normalized pinch thresholds in real time, and open the in-app English/Khmer Gesture Guide anytime.
 - **Localization**: Instant English (`en`) and Khmer (`km`) UI language toggle.
 - **Privacy First**: Zero backend and zero cloud video upload. All computer vision and audio processing run locally in your browser.
 

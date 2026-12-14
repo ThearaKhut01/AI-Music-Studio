@@ -1,4 +1,5 @@
 import { StorageService } from '@/services/StorageService';
+import { encodeTakeToMidi } from '@/utils/midiExporter';
 import { AudioEngine } from './AudioEngine';
 import { TypedEventBus } from './EventBus';
 import { InstrumentEngine } from './InstrumentEngine';
@@ -240,6 +241,18 @@ export class RecordingEngine {
     const { audioBlob: _ignored, ...serializable } = take;
     const blob = new Blob([JSON.stringify(serializable, null, 2)], { type: 'application/json' });
     this.triggerDownload(blob, `${take.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`);
+  }
+
+  exportTakeMidi(takeId: string, bpm: number): void {
+    const take = this.takes.find((t) => t.id === takeId);
+    if (!take || typeof document === 'undefined') return;
+    const bytes = encodeTakeToMidi(take, bpm);
+    const buffer = bytes.buffer.slice(
+      bytes.byteOffset,
+      bytes.byteOffset + bytes.byteLength,
+    ) as ArrayBuffer;
+    const blob = new Blob([buffer], { type: 'audio/midi' });
+    this.triggerDownload(blob, `${take.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.mid`);
   }
 
   exportTakeAudio(takeId: string): void {

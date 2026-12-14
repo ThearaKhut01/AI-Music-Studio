@@ -1,6 +1,11 @@
 import * as React from 'react';
 import { AlertTriangle, Camera, Crosshair, Hand, Loader2, Play, RotateCcw } from 'lucide-react';
-import type { LiveRenderPayload, StudioController, StudioSnapshot } from '@/controllers/StudioController';
+import {
+  computeAirQuickSlots,
+  type LiveRenderPayload,
+  type StudioController,
+  type StudioSnapshot,
+} from '@/controllers/StudioController';
 import type { TrackedHand } from '@/engines/types';
 import type { TranslationDictionary } from '@/i18n/translations';
 import { Badge } from './ui/badge';
@@ -157,6 +162,45 @@ function drawOverlay(
   ctx.moveTo(bx + bw - tick, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by + bh - tick);
   ctx.stroke();
   ctx.restore();
+
+  // 1b. Hands-Free Air Quick-Bar above the playing zone
+  if (payload.airQuickBar && payload.calibrationStep === 'idle') {
+    const slots = computeAirQuickSlots(box);
+    ctx.save();
+    for (const slot of slots) {
+      const sx = toX(slot.left) + 2;
+      const sy = toY(slot.top);
+      const sw = Math.max(4, (slot.right - slot.left) * rect.width - 4);
+      const sh = Math.max(18, (slot.bottom - slot.top) * rect.height);
+      const isSelected =
+        slot.id === 'chord-toggle' ? payload.chordMode : payload.instrumentId === slot.id;
+      const isHovered = payload.hoveredQuickAction === slot.id;
+
+      ctx.fillStyle = isHovered
+        ? 'rgba(34, 211, 238, 0.34)'
+        : isSelected
+          ? 'rgba(16, 185, 129, 0.30)'
+          : 'rgba(9, 9, 11, 0.48)';
+      ctx.strokeStyle = isHovered
+        ? 'rgba(34, 211, 238, 0.95)'
+        : isSelected
+          ? 'rgba(52, 211, 153, 0.85)'
+          : 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = isHovered || isSelected ? 1.6 : 1;
+
+      ctx.beginPath();
+      ctx.roundRect(sx, sy, sw, sh, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = `${isSelected || isHovered ? '700' : '600'} ${Math.max(9, Math.min(12, sw * 0.15))}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isHovered ? '#ecfeff' : isSelected ? '#a7f3d0' : 'rgba(228, 228, 231, 0.8)';
+      ctx.fillText(slot.label, sx + sw / 2, sy + sh / 2);
+    }
+    ctx.restore();
+  }
 
   // 2. Calibration pending point visual
   if (payload.calibrationStep !== 'idle' && payload.pendingTopLeft) {

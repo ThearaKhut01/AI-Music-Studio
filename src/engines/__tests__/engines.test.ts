@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { hitTestAirQuickBar } from '@/controllers/StudioController';
+import { encodeTakeToMidi } from '@/utils/midiExporter';
 import {
   computeHandScale,
   computePinchRatio,
@@ -228,5 +230,56 @@ describe('SpatialMappingEngine (calibration & key mapping)', () => {
     expect(leftHand.hoveredKey?.noteName).toBe('HH-CLOSED');
     expect(rightHand.hoveredKey?.noteName).toBe('SNARE');
     expect(clap.hoveredKey?.noteName).toBe('CLAP');
+  });
+
+  it('hit-tests hands-free Air Quick-Bar slots above the calibrated zone', () => {
+    const box = { left: 0.1, right: 0.9, top: 0.25, bottom: 0.8, updatedAt: 1 };
+    // Inside play zone -> null
+    expect(hitTestAirQuickBar({ x: 0.5, y: 0.5 }, box)).toBeNull();
+    // Above play zone, leftmost slot -> air-piano; rightmost slot -> chord-toggle
+    expect(hitTestAirQuickBar({ x: 0.15, y: 0.18 }, box)).toBe('air-piano');
+    expect(hitTestAirQuickBar({ x: 0.85, y: 0.18 }, box)).toBe('chord-toggle');
+  });
+});
+
+describe('encodeTakeToMidi (SMF Type 0)', () => {
+  it('encodes valid MThd/MTrk header, melodic notes, and end-of-track marker', () => {
+    const bytes = encodeTakeToMidi(
+      {
+        id: 't1',
+        name: 'Test Piano',
+        createdAt: 1,
+        durationMs: 500,
+        instrument: 'air-piano',
+        events: [
+          { type: 'noteOn', note: 'C4', midi: 60, velocity: 0.8, timeOffsetMs: 0 },
+          { type: 'noteOff', note: 'C4', midi: 60, velocity: 0, timeOffsetMs: 250 },
+        ],
+      },
+      120,
+    );
+
+    // Header starts with ASCII "MThd"
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe('MThd');
+    // Track chunk starts at offset 14 with ASCII "MTrk"
+    expect(String.fromCharCode(...bytes.slice(14, 18))).toBe('MTrk');
+    // Ends with FF 2F 00 (End of Track)
+    expect(Array.from(bytes.slice(-3))).toEqual([0xff, 0x2f, 0x00]);
+  });
+
+  it('routes Air Drums hits to General MIDI channel 10 (status 0x99)', () => {
+    const bytes = encodeTakeToMidi(
+      {
+        id: 't2',
+        name: 'Test Drums',
+        createdAt: 1,
+        durationMs: 300,
+        instrument: 'air-drums',
+        events: [{ type: 'noteOn', note: 'KICK', midi: 36, velocity: 0.9, timeOffsetMs: 10 }],
+      },
+      120,
+    );
+    expect(bytes.includes(0x99)).toBe(true);
+    expect(bytes.includes(0x89)).toBe(true);
   });
 });

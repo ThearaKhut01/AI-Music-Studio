@@ -19,6 +19,7 @@ import type {
   LeftHandControlMode,
   PianoKeyDef,
   PinchSensitivityPreset,
+  PlayMode,
   RecordedTake,
   RootNoteName,
   SpatialMappingState,
@@ -27,6 +28,49 @@ import type {
   Vec2,
 } from '@/engines/types';
 import { StorageService } from '@/services/StorageService';
+
+export type AirQuickActionId = InstrumentId | 'chord-toggle';
+
+export interface AirQuickSlot {
+  id: AirQuickActionId;
+  label: string;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export function computeAirQuickSlots(box: CalibrationBox): AirQuickSlot[] {
+  const bottom = Math.max(0.12, box.top - 0.018);
+  const top = Math.max(0.03, bottom - 0.105);
+  const width = Math.max(0.2, box.right - box.left);
+  const items: Array<{ id: AirQuickActionId; label: string }> = [
+    { id: 'air-piano', label: 'PIANO' },
+    { id: 'air-synth', label: 'SYNTH' },
+    { id: 'air-drums', label: 'DRUMS' },
+    { id: 'air-bass', label: 'BASS' },
+    { id: 'chord-toggle', label: 'CHORD' },
+  ];
+  const slotW = width / items.length;
+  return items.map((item, i) => ({
+    ...item,
+    left: box.left + i * slotW,
+    right: box.left + (i + 1) * slotW,
+    top,
+    bottom,
+  }));
+}
+
+export function hitTestAirQuickBar(point: Vec2 | null, box: CalibrationBox): AirQuickActionId | null {
+  if (!point) return null;
+  const slots = computeAirQuickSlots(box);
+  for (const s of slots) {
+    if (point.x >= s.left && point.x <= s.right && point.y >= s.top && point.y <= s.bottom) {
+      return s.id;
+    }
+  }
+  return null;
+}
 
 export interface StudioSnapshot {
   cameraStatus: CameraStatus;
@@ -60,6 +104,8 @@ export interface StudioSnapshot {
   metronomeBeat: number;
   rootNote: RootNoteName;
   chordMode: boolean;
+  playMode: PlayMode;
+  airQuickBar: boolean;
   locale: 'en' | 'km';
   keyLayoutId: KeyLayoutId;
   keys: PianoKeyDef[];
@@ -77,6 +123,9 @@ export interface StudioSnapshot {
 
 export interface LiveRenderPayload {
   instrumentId: InstrumentId;
+  chordMode: boolean;
+  airQuickBar: boolean;
+  hoveredQuickAction: AirQuickActionId | null;
   trackingFrame: HandTrackingFrame | null;
   gestureFrame: GestureFrame | null;
   spatial: SpatialMappingState;
@@ -109,6 +158,9 @@ export class StudioController {
   private mirrored = true;
   private showLandmarks = true;
   private chordMode = false;
+  private playMode: PlayMode = 'lock';
+  private airQuickBar = true;
+  private hoveredQuickAction: AirQuickActionId | null = null;
   private locale: 'en' | 'km' = 'en';
   private cameraError: CameraError | null = null;
   private cameras: CameraDeviceOption[] = [];
@@ -130,6 +182,7 @@ export class StudioController {
   };
 
   private activeAirNotes: string[] = [];
+  private activeAirKeyIndex: number | null = null;
   private lastUiEmitMs = 0;
   private visibilityHandler: (() => void) | null = null;
   private meterTimer: number | null = null;
@@ -173,6 +226,10 @@ export class StudioController {
       if (savedPrefs.rootNote) this.spatial.setRootNote(savedPrefs.rootNote);
       if (savedPrefs.keyLayoutId) this.spatial.setLayout(savedPrefs.keyLayoutId);
       if (typeof savedPrefs.chordMode === 'boolean') this.chordMode = savedPrefs.chordMode;
+      if (savedPrefs.playMode === 'lock' || savedPrefs.playMode === 'glide') {
+        this.playMode = savedPrefs.playMode;
+      }
+      if (typeof savedPrefs.airQuickBar === 'boolean') this.airQuickBar = savedPrefs.airQuickBar;
       if (savedPrefs.leftControlMode) this.gesture.setLeftControlMode(savedPrefs.leftControlMode);
       if (savedPrefs.pinchSensitivity) this.gesture.setSensitivityPreset(savedPrefs.pinchSensitivity);
       if (typeof savedPrefs.masterVolume === 'number') this.audio.setMasterVolume(savedPrefs.masterVolume);
@@ -200,6 +257,8 @@ export class StudioController {
       rootNote: this.spatial.getRootNote(),
       keyLayoutId: this.spatial.getLayoutId(),
       chordMode: this.chordMode,
+      playMode: this.playMode,
+      airQuickBar: this.airQuickBar,
       leftControlMode: this.gesture.getLeftControlMode(),
       pinchSensitivity: this.gesture.getSensitivityPreset(),
       masterVolume: this.audio.getMasterVolume(),
@@ -282,6 +341,25 @@ export class StudioController {
         this.instrument.setSynthFilterNormalized(1 - this.lastSpatial.normalizedInZone.y);
       }
 
+      // Air Quick-Bar hover detection above the play zone
+      this.hoveredQuickAction =
+        this.airQuickBar && this.spatial.getCalibrationStep() === 'idle'
+          ? hitTestAirQuickBar(gestureFrame.right.indexTip, this.spatial.getCalibrationBox())
+          : null;
+
+      // Legato Glide / Slide mode: holding pinch while sliding across keys triggers each new key
+      if (
+        this.playMode === 'glide' &&
+        gestureFrame.right.isPinching &&
+        this.instrument.getInstrumentId() !== 'air-drums' &&
+        this.spatial.getCalibrationStep() === 'idle' &&
+        this.lastSpatial.insideZone &&
+        this.lastSpatial.hoveredKey &&
+        this.lastSpatial.hoveredKey.index !== this.activeAirKeyIndex
+      ) {
+        this.triggerMelodicAirKey(this.lastSpatial.hoveredKey.index, gestureFrame.right.velocity || 0.72);
+      }
+
       this.emitRender();
 
       // Throttle routine HUD telemetry updates to ~15Hz
@@ -327,20 +405,26 @@ export class StudioController {
         return;
       }
 
+      // Hands-free Air Quick-Bar selection on right-hand pinch
+      if (this.airQuickBar) {
+        const action = hitTestAirQuickBar(ev.position, this.spatial.getCalibrationBox());
+        if (action) {
+          if (action === 'chord-toggle') {
+            this.setChordMode(!this.chordMode);
+          } else {
+            this.setInstrument(action);
+          }
+          this.playCalibrationCue('E5', 76);
+          return;
+        }
+      }
+
       const mapped = this.spatial.mapPoint(ev.position, 'right');
       if (mapped.insideZone && mapped.hoveredKey) {
         if (this.instrument.getInstrumentId() === 'air-drums') {
           this.instrument.noteOn(mapped.hoveredKey.noteName, mapped.hoveredKey.midi, ev.velocity, 'air');
         } else {
-          this.releaseActiveAirNotes();
-          const notesToPlay = this.chordMode
-            ? buildDiatonicTriad(this.spatial.getKeys(), mapped.hoveredKey.index)
-            : [{ noteName: mapped.hoveredKey.noteName, midi: mapped.hoveredKey.midi }];
-          this.activeAirNotes = notesToPlay.map((n) => n.noteName);
-          const vel = this.chordMode ? ev.velocity * 0.82 : ev.velocity;
-          for (const n of notesToPlay) {
-            this.instrument.noteOn(n.noteName, n.midi, vel, 'air');
-          }
+          this.triggerMelodicAirKey(mapped.hoveredKey.index, ev.velocity);
         }
         this.emitSnapshot(true);
       }
@@ -423,11 +507,28 @@ export class StudioController {
     this.recording.events.on('takesChanged', () => this.emitSnapshot(true));
   }
 
+  private triggerMelodicAirKey(keyIndex: number, velocity: number): void {
+    const keys = this.spatial.getKeys();
+    const key = keys[keyIndex];
+    if (!key) return;
+    this.releaseActiveAirNotes();
+    const notesToPlay = this.chordMode
+      ? buildDiatonicTriad(keys, keyIndex)
+      : [{ noteName: key.noteName, midi: key.midi }];
+    this.activeAirNotes = notesToPlay.map((n) => n.noteName);
+    this.activeAirKeyIndex = keyIndex;
+    const vel = this.chordMode ? velocity * 0.82 : velocity;
+    for (const n of notesToPlay) {
+      this.instrument.noteOn(n.noteName, n.midi, vel, 'air');
+    }
+  }
+
   private releaseActiveAirNotes(): void {
     for (const note of this.activeAirNotes) {
       this.instrument.noteOff(note);
     }
     this.activeAirNotes = [];
+    this.activeAirKeyIndex = null;
   }
 
   private playCalibrationCue(note: string, midi: number): void {
@@ -547,7 +648,26 @@ export class StudioController {
     this.releaseActiveAirNotes();
     this.chordMode = enabled;
     this.persistPreferences();
+    this.emitRender();
     this.emitSnapshot(true);
+  }
+
+  setPlayMode(mode: PlayMode): void {
+    this.playMode = mode;
+    this.persistPreferences();
+    this.emitSnapshot(true);
+  }
+
+  setAirQuickBar(enabled: boolean): void {
+    this.airQuickBar = enabled;
+    if (!enabled) this.hoveredQuickAction = null;
+    this.persistPreferences();
+    this.emitRender();
+    this.emitSnapshot(true);
+  }
+
+  exportTakeMidi(takeId: string): void {
+    this.recording.exportTakeMidi(takeId, this.audio.getMetronomeBpm());
   }
 
   async setMetronomeEnabled(enabled: boolean): Promise<void> {
@@ -694,6 +814,8 @@ export class StudioController {
       metronomeBeat: this.audio.getMetronomeBeat(),
       rootNote: this.spatial.getRootNote(),
       chordMode: this.chordMode,
+      playMode: this.playMode,
+      airQuickBar: this.airQuickBar,
       locale: this.locale,
       keyLayoutId: this.spatial.getLayoutId(),
       keys: this.spatial.getKeys(),
@@ -722,6 +844,9 @@ export class StudioController {
     if (this.disposed) return;
     this.events.emit('render', {
       instrumentId: this.instrument.getInstrumentId(),
+      chordMode: this.chordMode,
+      airQuickBar: this.airQuickBar,
+      hoveredQuickAction: this.hoveredQuickAction,
       trackingFrame: this.lastTrackingFrame,
       gestureFrame: this.lastGestureFrame,
       spatial: this.lastSpatial,

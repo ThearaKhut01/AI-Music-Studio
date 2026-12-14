@@ -43,7 +43,15 @@ export interface TranslationDictionary {
   metronomeLabel: string;
   exportTake: string;
   exportAudio: string;
+  exportMidi: string;
   loopTake: string;
+  playModeLabel: string;
+  playModeLock: string;
+  playModeGlide: string;
+  airQuickBarLabel: string;
+  gestureGuideTitle: string;
+  gestureGuideButton: string;
+  closeLabel: string;
   pinchSensitivityLabel: string;
   sensitivityTight: string;
   sensitivityBalanced: string;
@@ -137,7 +145,15 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     metronomeLabel: 'Metronome',
     exportTake: 'Export JSON',
     exportAudio: 'Download Audio',
+    exportMidi: 'Export MIDI (.mid)',
     loopTake: 'Loop Playback',
+    playModeLabel: 'Pinch Glide',
+    playModeLock: 'Hold Note',
+    playModeGlide: 'Legato Slide',
+    airQuickBarLabel: 'Air Quick-Bar',
+    gestureGuideTitle: 'Hands-Free Air Gesture Guide',
+    gestureGuideButton: 'Guide',
+    closeLabel: 'Close',
     pinchSensitivityLabel: 'Pinch Sensitivity',
     sensitivityTight: 'Tight (Precise)',
     sensitivityBalanced: 'Balanced',
@@ -229,7 +245,15 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     metronomeLabel: 'មេត្រូណូម',
     exportTake: 'នាំចេញ JSON',
     exportAudio: 'ទាញយកសំឡេង',
+    exportMidi: 'នាំចេញ MIDI (.mid)',
     loopTake: 'ចាក់ឡើងវិញជារង្វង់',
+    playModeLabel: 'របៀបខ្ទាស់',
+    playModeLock: 'រក្សាណូត',
+    playModeGlide: 'រអិលបន្តណូត',
+    airQuickBarLabel: 'របារប្តូរឧបករណ៍លើអាកាស',
+    gestureGuideTitle: 'មគ្គុទ្ទេសក៍កាយវិការលេងលើអាកាស',
+    gestureGuideButton: 'មគ្គុទ្ទេសក៍',
+    closeLabel: 'បិទ',
     pinchSensitivityLabel: 'ភាពរសើបនៃការខ្ទាស់',
     sensitivityTight: 'តឹង (ច្បាស់លាស់)',
     sensitivityBalanced: 'មានតុល្យភាព',

@@ -107,11 +107,15 @@ export type KeyLayoutId =
   | 'pentatonic-2oct'
   | 'blues-2oct';
 
+export type PlayMode = 'lock' | 'glide';
+
 export interface StudioPreferences {
   instrumentId: InstrumentId;
   rootNote: RootNoteName;
   keyLayoutId: KeyLayoutId;
   chordMode: boolean;
+  playMode: PlayMode;
+  airQuickBar: boolean;
   leftControlMode: LeftHandControlMode;
   pinchSensitivity: PinchSensitivityPreset;
   masterVolume: number;

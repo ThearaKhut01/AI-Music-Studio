@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
   Globe,
+  HelpCircle,
   Music2,
   Power,
   PowerOff,
@@ -10,6 +11,7 @@ import {
 import { AirPianoDeck } from '@/components/AirPianoDeck';
 import { CameraStage } from '@/components/CameraStage';
 import { ControlRack } from '@/components/ControlRack';
+import { GestureGuideModal } from '@/components/GestureGuideModal';
 import { WaveformVisualizer } from '@/components/WaveformVisualizer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,7 @@ export function App() {
   const controller = controllerRef.current;
 
   const [snapshot, setSnapshot] = React.useState<StudioSnapshot>(() => controller.getSnapshot());
+  const [guideOpen, setGuideOpen] = React.useState(false);
 
   React.useEffect(() => {
     const unsub = controller.events.on('snapshot', (next) => {
@@ -92,6 +95,17 @@ export function App() {
               {t.panicAllNotesOff}
             </Button>
 
+            {/* Gesture Guide */}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setGuideOpen(true)}
+              title={t.gestureGuideTitle}
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              {t.gestureGuideButton}
+            </Button>
+
             {/* English / Khmer Language Toggle */}
             <Button
               size="sm"
@@ -140,6 +154,13 @@ export function App() {
           <ControlRack controller={controller} snapshot={snapshot} t={t} />
         </aside>
       </main>
+
+      <GestureGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        locale={snapshot.locale}
+        t={t}
+      />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from '@/engines/MidiOutputEngine';
 import { RecordingEngine } from '@/engines/RecordingEngine';
 import { buildDiatonicTriad, SpatialMappingEngine } from '@/engines/SpatialMappingEngine';
+import { VideoRecordingEngine } from '@/engines/VideoRecordingEngine';
 import type {
   CalibrationBox,
   CalibrationStep,
@@ -128,6 +129,8 @@ export interface StudioSnapshot {
   midiStatus: MidiOutputStatus;
   midiOutputs: MidiOutputOption[];
   selectedMidiOutputId: string | null;
+  isVideoRecording: boolean;
+  videoRecordingElapsedMs: number;
 }
 
 export interface LiveRenderPayload {
@@ -164,6 +167,7 @@ export class StudioController {
   readonly instrument = new InstrumentEngine(this.audio);
   readonly midiOut = new MidiOutputEngine();
   readonly recording = new RecordingEngine(this.storage, this.audio, this.instrument);
+  readonly videoRecording = new VideoRecordingEngine(this.audio);
 
   private mirrored = true;
   private showLandmarks = true;
@@ -524,6 +528,9 @@ export class StudioController {
     this.midiOut.events.on('status', () => this.emitSnapshot(true));
     this.midiOut.events.on('outputsChanged', () => this.emitSnapshot(true));
     this.midiOut.events.on('selectedOutputChanged', () => this.emitSnapshot(true));
+
+    this.videoRecording.events.on('recordingChange', () => this.emitSnapshot(true));
+    this.videoRecording.events.on('elapsedChange', () => this.emitSnapshot(true));
   }
 
   private triggerMelodicAirKey(keyIndex: number, velocity: number): void {
@@ -558,8 +565,9 @@ export class StudioController {
     }, 160);
   }
 
-  attachVideoElement(video: HTMLVideoElement | null): void {
+  attachVideoElement(video: HTMLVideoElement | null, overlayCanvas: HTMLCanvasElement | null = null): void {
     this.camera.attachVideoElement(video);
+    this.videoRecording.attachSources(video, overlayCanvas);
   }
 
   async startStudio(deviceId?: string): Promise<void> {
@@ -577,6 +585,7 @@ export class StudioController {
   }
 
   stopStudio(): void {
+    this.videoRecording.stop();
     this.tracking.stopTracking();
     this.camera.stop();
     this.gesture.reset();
@@ -628,8 +637,17 @@ export class StudioController {
   setMirrored(mirrored: boolean): void {
     this.mirrored = mirrored;
     this.tracking.setMirrored(mirrored);
+    this.videoRecording.setMirrored(mirrored);
     this.persistPreferences();
     this.emitSnapshot(true);
+  }
+
+  startVideoRecording(): void {
+    this.videoRecording.start();
+  }
+
+  stopVideoRecording(): void {
+    this.videoRecording.stop();
   }
 
   setShowLandmarks(show: boolean): void {
@@ -873,6 +891,8 @@ export class StudioController {
       midiStatus: this.midiOut.getStatus(),
       midiOutputs: this.midiOut.getOutputs(),
       selectedMidiOutputId: this.midiOut.getSelectedOutputId(),
+      isVideoRecording: this.videoRecording.getIsRecording(),
+      videoRecordingElapsedMs: this.videoRecording.getElapsedMs(),
     };
   }
 
@@ -913,6 +933,7 @@ export class StudioController {
     if (this.visibilityHandler && typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.visibilityHandler);
     }
+    this.videoRecording.dispose();
     this.recording.dispose();
     this.midiOut.dispose();
     this.instrument.dispose();

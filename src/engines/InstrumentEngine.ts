@@ -16,8 +16,11 @@ interface DrumVoices {
   snare: Tone.NoiseSynth;
   clap: Tone.NoiseSynth;
   clapFilter: Tone.Filter;
-  hihatClosed: Tone.MetalSynth;
-  hihatOpen: Tone.MetalSynth;
+  hihatFilter: Tone.Filter;
+  hihatClosedNoise: Tone.NoiseSynth;
+  hihatOpenNoise: Tone.NoiseSynth;
+  hihatClosedMetal: Tone.MetalSynth;
+  hihatOpenMetal: Tone.MetalSynth;
 }
 
 export class InstrumentEngine {
@@ -186,27 +189,59 @@ export class InstrumentEngine {
     clap.connect(clapFilter);
     clapFilter.connect(bus);
 
-    const hihatClosed = new Tone.MetalSynth({
-      envelope: { attack: 0.001, decay: 0.06, release: 0.02 },
+    const hihatFilter = new Tone.Filter({
+      type: 'highpass',
+      frequency: 6500,
+      rolloff: -12,
+    });
+    hihatFilter.connect(bus);
+
+    const hihatClosedNoise = new Tone.NoiseSynth({
+      noise: { type: 'white' },
+      envelope: { attack: 0.001, decay: 0.055, sustain: 0, release: 0.02 },
+    });
+    hihatClosedNoise.volume.value = -5;
+    hihatClosedNoise.connect(hihatFilter);
+
+    const hihatOpenNoise = new Tone.NoiseSynth({
+      noise: { type: 'white' },
+      envelope: { attack: 0.002, decay: 0.38, sustain: 0, release: 0.14 },
+    });
+    hihatOpenNoise.volume.value = -4;
+    hihatOpenNoise.connect(hihatFilter);
+
+    const hihatClosedMetal = new Tone.MetalSynth({
+      envelope: { attack: 0.001, decay: 0.05, release: 0.02 },
       harmonicity: 5.1,
       modulationIndex: 32,
-      resonance: 4200,
+      resonance: 4800,
       octaves: 1.5,
     });
-    hihatClosed.volume.value = -13;
-    hihatClosed.connect(bus);
+    hihatClosedMetal.volume.value = -10;
+    hihatClosedMetal.connect(hihatFilter);
 
-    const hihatOpen = new Tone.MetalSynth({
+    const hihatOpenMetal = new Tone.MetalSynth({
       envelope: { attack: 0.001, decay: 0.34, release: 0.12 },
       harmonicity: 5.1,
       modulationIndex: 32,
-      resonance: 4200,
+      resonance: 4800,
       octaves: 1.5,
     });
-    hihatOpen.volume.value = -12;
-    hihatOpen.connect(bus);
+    hihatOpenMetal.volume.value = -10;
+    hihatOpenMetal.connect(hihatFilter);
 
-    this.drums = { kick, tom, snare, clap, clapFilter, hihatClosed, hihatOpen };
+    this.drums = {
+      kick,
+      tom,
+      snare,
+      clap,
+      clapFilter,
+      hihatFilter,
+      hihatClosedNoise,
+      hihatOpenNoise,
+      hihatClosedMetal,
+      hihatOpenMetal,
+    };
     return this.drums;
   }
 
@@ -270,10 +305,15 @@ export class InstrumentEngine {
         kit.snare.triggerAttackRelease('16n', now, velocity);
         break;
       case 'HH-CLOSED':
-        kit.hihatClosed.triggerAttackRelease('32n', now, velocity);
+        // Choke open hi-hat cleanly on closed-hat hit
+        kit.hihatOpenNoise.triggerRelease(now);
+        kit.hihatOpenMetal.triggerRelease(now);
+        kit.hihatClosedNoise.triggerAttackRelease('32n', now, velocity);
+        kit.hihatClosedMetal.triggerAttackRelease(320, '32n', now, velocity);
         break;
       case 'HH-OPEN':
-        kit.hihatOpen.triggerAttackRelease('8n', now, velocity);
+        kit.hihatOpenNoise.triggerAttackRelease('8n', now, velocity);
+        kit.hihatOpenMetal.triggerAttackRelease(320, '8n', now, velocity);
         break;
       case 'CLAP':
         kit.clap.triggerAttackRelease('16n', now, velocity);
@@ -384,8 +424,11 @@ export class InstrumentEngine {
       this.drums.snare.dispose();
       this.drums.clap.dispose();
       this.drums.clapFilter.dispose();
-      this.drums.hihatClosed.dispose();
-      this.drums.hihatOpen.dispose();
+      this.drums.hihatFilter.dispose();
+      this.drums.hihatClosedNoise.dispose();
+      this.drums.hihatOpenNoise.dispose();
+      this.drums.hihatClosedMetal.dispose();
+      this.drums.hihatOpenMetal.dispose();
     }
     this.pianoSynth = null;
     this.pianoFilter = null;

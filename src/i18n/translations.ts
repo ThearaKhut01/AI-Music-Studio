@@ -106,6 +106,8 @@ export interface TranslationDictionary {
   outputLevel: string;
   clickKeyHint: string;
   retryCamera: string;
+  recordVideoStart: string;
+  recordVideoStop: string;
 }
 
 export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
@@ -217,6 +219,8 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     outputLevel: 'Output',
     clickKeyHint: 'Hands-free air playing active • Keys can also be clicked to audition audio',
     retryCamera: 'Retry Camera',
+    recordVideoStart: 'Rec Video',
+    recordVideoStop: 'Stop Video',
   },
   km: {
     appTitle: 'ស្ទូឌីយោតន្ត្រីដៃ AI',
@@ -326,5 +330,7 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     outputLevel: 'កម្រិតចេញ',
     clickKeyHint: 'ការលេងលើអាកាសដំណើរការ • អាចចុចគ្រាប់ចុចដើម្បីសាកល្បងសំឡេងផងដែរ',
     retryCamera: 'ព្យាយាមបើកកាមេរ៉ាម្តងទៀត',
+    recordVideoStart: 'ថតវីដេអូ',
+    recordVideoStop: 'ឈប់ថតវីដេអូ',
   },
 };

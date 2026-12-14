@@ -368,9 +368,9 @@ export function CameraStage({ controller, snapshot, t }: CameraStageProps) {
   }, []);
 
   React.useEffect(() => {
-    controller.attachVideoElement(videoRef.current);
+    controller.attachVideoElement(videoRef.current, canvasRef.current);
     return () => {
-      controller.attachVideoElement(null);
+      controller.attachVideoElement(null, null);
     };
   }, [controller]);
 

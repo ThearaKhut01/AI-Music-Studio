@@ -5,6 +5,8 @@ import {
   Music2,
   Power,
   PowerOff,
+  Square,
+  Video,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -92,6 +94,13 @@ export function App() {
   const isStudioActive =
     snapshot.cameraStatus === 'active' || snapshot.cameraStatus === 'starting';
 
+  const formatTimer = (ms: number) => {
+    const totalSec = Math.floor(ms / 1000);
+    const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+    const secs = String(totalSec % 60).padStart(2, '0');
+    return `${mins}:${secs}`;
+  };
+
   return (
     <div className="studio-grid-bg min-h-screen bg-zinc-950 text-zinc-100">
       {/* Studio Top Bar */}
@@ -129,6 +138,30 @@ export function App() {
                 {t.enableAudio}
               </Button>
             )}
+
+            {/* Record Stage Video + Studio Audio (.webm) */}
+            <Button
+              size="sm"
+              variant={snapshot.isVideoRecording ? 'destructive' : 'outline'}
+              disabled={snapshot.cameraStatus !== 'active' && !snapshot.isVideoRecording}
+              onClick={() =>
+                snapshot.isVideoRecording
+                  ? controller.stopVideoRecording()
+                  : controller.startVideoRecording()
+              }
+            >
+              {snapshot.isVideoRecording ? (
+                <>
+                  <Square className="h-3 w-3 fill-current" />
+                  {t.recordVideoStop} ({formatTimer(snapshot.videoRecordingElapsedMs)})
+                </>
+              ) : (
+                <>
+                  <Video className="h-3.5 w-3.5 text-rose-400" />
+                  {t.recordVideoStart}
+                </>
+              )}
+            </Button>
 
             {/* Panic / All Notes Off */}
             <Button

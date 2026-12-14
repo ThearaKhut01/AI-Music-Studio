@@ -81,6 +81,11 @@ export interface TranslationDictionary {
   fullscreenEnter: string;
   fullscreenExit: string;
   stopAllTakes: string;
+  midiOutTitle: string;
+  midiOutConnect: string;
+  midiOutOff: string;
+  midiOutUnsupported: string;
+  midiOutNone: string;
   cameraDevice: string;
   mirrorVideo: string;
   showLandmarks: string;
@@ -187,6 +192,11 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     fullscreenEnter: 'Fullscreen Stage',
     fullscreenExit: 'Exit Fullscreen',
     stopAllTakes: 'Stop All',
+    midiOutTitle: 'Web MIDI Output (DAW)',
+    midiOutConnect: 'Scan MIDI Ports',
+    midiOutOff: 'Internal Audio Only',
+    midiOutUnsupported: 'Web MIDI is unsupported in this browser',
+    midiOutNone: 'No external MIDI outputs detected',
     cameraDevice: 'Camera Input',
     mirrorVideo: 'Mirror Preview',
     showLandmarks: 'Hand Overlay',
@@ -291,6 +301,11 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     fullscreenEnter: 'ពេញអេក្រង់',
     fullscreenExit: 'ចាកចេញពីពេញអេក្រង់',
     stopAllTakes: 'ឈប់ទាំងអស់',
+    midiOutTitle: 'ច្រកចេញ Web MIDI (DAW)',
+    midiOutConnect: 'ស្វែងរកច្រក MIDI',
+    midiOutOff: 'សំឡេងខាងក្នុងតែប៉ុណ្ណោះ',
+    midiOutUnsupported: 'កម្មវិធីរុករកនេះមិនគាំទ្រ Web MIDI ទេ',
+    midiOutNone: 'រកមិនឃើញឧបករណ៍ MIDI ខាងក្រៅទេ',
     cameraDevice: 'ឧបករណ៍កាមេរ៉ា',
     mirrorVideo: 'ឆ្លុះកញ្ចក់វីដេអូ',
     showLandmarks: 'បង្ហាញចំណុចដៃ',

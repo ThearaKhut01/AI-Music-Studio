@@ -1,0 +1,16 @@
+{
+  "name": "AI Hand Music Studio",
+  "short_name": "Hand Studio",
+  "description": "Real-time hands-free air instrument studio powered by MediaPipe Hand Landmarker and Tone.js.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

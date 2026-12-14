@@ -1,4 +1,5 @@
 import {
+  Cable,
   Circle,
   Crosshair,
   Disc,
@@ -573,6 +574,63 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
               })
             )}
           </div>
+        </CardContent>
+      </Card>
+      {/* Web MIDI Output (External DAW / Synth Bridge) */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5">
+              <Cable className="h-3.5 w-3.5 text-amber-400" />
+              {t.midiOutTitle}
+            </span>
+            {snapshot.selectedMidiOutputId && <Badge variant="success">MIDI</Badge>}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {snapshot.midiStatus === 'idle' && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
+              onClick={() => void controller.scanMidiOutputs()}
+            >
+              <Cable className="h-3.5 w-3.5" />
+              {t.midiOutConnect}
+            </Button>
+          )}
+          {snapshot.midiStatus === 'unsupported' && (
+            <p className="text-[11px] text-zinc-500">{t.midiOutUnsupported}</p>
+          )}
+          {snapshot.midiStatus === 'denied' && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
+              onClick={() => void controller.scanMidiOutputs()}
+            >
+              {t.midiOutConnect}
+            </Button>
+          )}
+          {snapshot.midiStatus === 'ready' && (
+            <>
+              <select
+                value={snapshot.selectedMidiOutputId ?? ''}
+                onChange={(e) => controller.selectMidiOutput(e.target.value || null)}
+                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
+              >
+                <option value="">{t.midiOutOff}</option>
+                {snapshot.midiOutputs.map((out) => (
+                  <option key={out.id} value={out.id}>
+                    {out.name}
+                  </option>
+                ))}
+              </select>
+              {snapshot.midiOutputs.length === 0 && (
+                <p className="text-[11px] text-zinc-500">{t.midiOutNone}</p>
+              )}
+            </>
+          )}
         </CardContent>
       </Card>
     </div>

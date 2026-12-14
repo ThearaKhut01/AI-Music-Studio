@@ -4,6 +4,11 @@ import { TypedEventBus } from '@/engines/EventBus';
 import { GestureEngine } from '@/engines/GestureEngine';
 import { HandTrackingEngine } from '@/engines/HandTrackingEngine';
 import { InstrumentEngine } from '@/engines/InstrumentEngine';
+import {
+  MidiOutputEngine,
+  type MidiOutputOption,
+  type MidiOutputStatus,
+} from '@/engines/MidiOutputEngine';
 import { RecordingEngine } from '@/engines/RecordingEngine';
 import { buildDiatonicTriad, SpatialMappingEngine } from '@/engines/SpatialMappingEngine';
 import type {
@@ -120,6 +125,9 @@ export interface StudioSnapshot {
   playingTakeIds: string[];
   loopEnabled: boolean;
   takes: RecordedTake[];
+  midiStatus: MidiOutputStatus;
+  midiOutputs: MidiOutputOption[];
+  selectedMidiOutputId: string | null;
 }
 
 export interface LiveRenderPayload {
@@ -154,6 +162,7 @@ export class StudioController {
   readonly spatial = new SpatialMappingEngine();
   readonly audio = new AudioEngine();
   readonly instrument = new InstrumentEngine(this.audio);
+  readonly midiOut = new MidiOutputEngine();
   readonly recording = new RecordingEngine(this.storage, this.audio, this.instrument);
 
   private mirrored = true;
@@ -443,6 +452,7 @@ export class StudioController {
 
     this.gesture.events.on('sustainChange', (active) => {
       this.instrument.setSustain(active);
+      this.midiOut.sendSustain(active);
       this.emitSnapshot(true);
     });
 
@@ -461,12 +471,14 @@ export class StudioController {
       if (ev.source !== 'playback') {
         this.recording.captureNoteOn(ev.note, ev.midi, ev.velocity);
       }
+      this.midiOut.sendNoteOn(ev.midi, ev.velocity, this.instrument.getInstrumentId());
       this.emitRender();
       this.emitSnapshot(true);
     });
 
     this.instrument.events.on('noteOff', (ev) => {
       this.recording.captureNoteOff(ev.note, ev.midi);
+      this.midiOut.sendNoteOff(ev.midi, this.instrument.getInstrumentId());
       this.emitRender();
       this.emitSnapshot(true);
     });
@@ -508,6 +520,10 @@ export class StudioController {
     this.recording.events.on('playingTakeIdsChange', () => this.emitSnapshot(true));
     this.recording.events.on('loopChange', () => this.emitSnapshot(true));
     this.recording.events.on('takesChanged', () => this.emitSnapshot(true));
+
+    this.midiOut.events.on('status', () => this.emitSnapshot(true));
+    this.midiOut.events.on('outputsChanged', () => this.emitSnapshot(true));
+    this.midiOut.events.on('selectedOutputChanged', () => this.emitSnapshot(true));
   }
 
   private triggerMelodicAirKey(keyIndex: number, velocity: number): void {
@@ -594,7 +610,18 @@ export class StudioController {
     this.activeAirNotes = [];
     this.instrument.setSustain(false);
     this.instrument.releaseAll();
+    this.midiOut.sendAllNotesOff();
     this.recording.stopPlayback();
+    this.emitSnapshot(true);
+  }
+
+  async scanMidiOutputs(): Promise<void> {
+    await this.midiOut.initialize();
+    this.emitSnapshot(true);
+  }
+
+  selectMidiOutput(outputId: string | null): void {
+    this.midiOut.selectOutput(outputId);
     this.emitSnapshot(true);
   }
 
@@ -843,6 +870,9 @@ export class StudioController {
       playingTakeIds: this.recording.getPlayingTakeIds(),
       loopEnabled: this.recording.isLoopEnabled(),
       takes: this.recording.getTakes(),
+      midiStatus: this.midiOut.getStatus(),
+      midiOutputs: this.midiOut.getOutputs(),
+      selectedMidiOutputId: this.midiOut.getSelectedOutputId(),
     };
   }
 
@@ -884,6 +914,7 @@ export class StudioController {
       document.removeEventListener('visibilitychange', this.visibilityHandler);
     }
     this.recording.dispose();
+    this.midiOut.dispose();
     this.instrument.dispose();
     this.audio.dispose();
     this.tracking.dispose();

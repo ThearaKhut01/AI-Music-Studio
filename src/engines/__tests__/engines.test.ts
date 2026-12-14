@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { hitTestAirQuickBar } from '@/controllers/StudioController';
+import {
+  buildMidiNoteOffMessage,
+  buildMidiNoteOnMessage,
+  buildMidiSustainMessage,
+} from '@/engines/MidiOutputEngine';
 import { encodeTakeToMidi } from '@/utils/midiExporter';
 import {
   computeHandScale,
@@ -281,5 +286,15 @@ describe('encodeTakeToMidi (SMF Type 0)', () => {
     );
     expect(bytes.includes(0x99)).toBe(true);
     expect(bytes.includes(0x89)).toBe(true);
+  });
+});
+
+describe('MidiOutputEngine message builders', () => {
+  it('formats Note On, Note Off, and CC64 Sustain messages cleanly', () => {
+    expect(buildMidiNoteOnMessage(0, 60, 1)).toEqual([0x90, 60, 127]);
+    expect(buildMidiNoteOnMessage(9, 36, 0.5)).toEqual([0x99, 36, 64]);
+    expect(buildMidiNoteOffMessage(0, 60)).toEqual([0x80, 60, 0]);
+    expect(buildMidiSustainMessage(0, true)).toEqual([0xb0, 64, 127]);
+    expect(buildMidiSustainMessage(0, false)).toEqual([0xb0, 64, 0]);
   });
 });

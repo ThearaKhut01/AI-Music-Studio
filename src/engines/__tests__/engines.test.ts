@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import {
+  computeHandScale,
+  computePinchRatio,
+  GestureEngine,
+} from '../GestureEngine';
+import {
+  buildPianoKeys,
+  SpatialMappingEngine,
+} from '../SpatialMappingEngine';
+import type { HandSide, HandTrackingFrame, Landmark3D } from '../types';
+
+function makeSyntheticHand(
+  side: HandSide,
+  centerX: number,
+  centerY: number,
+  scale: number,
+  pinchRatioTarget: number,
+): { side: HandSide; confidence: number; landmarks: Landmark3D[]; worldLandmarks: Landmark3D[] } {
+  const landmarks: Landmark3D[] = Array.from({ length: 21 }, () => ({
+    x: centerX,
+    y: centerY,
+    z: 0,
+  }));
+
+  // Wrist at bottom, middle MCP at distance `scale` above
+  landmarks[0] = { x: centerX, y: centerY + scale * 0.5, z: 0 };
+  landmarks[9] = { x: centerX, y: centerY - scale * 0.5, z: 0 };
+  landmarks[5] = { x: centerX - scale * 0.35, y: centerY - scale * 0.4, z: 0 };
+  landmarks[17] = { x: centerX + scale * 0.35, y: centerY - scale * 0.4, z: 0 };
+
+  // Index tip at (centerX, centerY), thumb tip offset horizontally by pinchRatioTarget * scale
+  landmarks[8] = { x: centerX, y: centerY, z: 0 };
+  landmarks[4] = { x: centerX - pinchRatioTarget * scale, y: centerY, z: 0 };
+
+  return {
+    side,
+    confidence: 0.98,
+    landmarks,
+    worldLandmarks: landmarks,
+  };
+}
+
+function makeFrame(timestampMs: number, hands: HandTrackingFrame['hands']): HandTrackingFrame {
+  return { timestampMs, fps: 30, delegate: 'GPU', hands };
+}
+
+describe('GestureEngine (scale-invariant pinch & hysteresis)', () => {
+  it('produces identical pinch ratios across different hand scales', () => {
+    const smallHand = makeSyntheticHand('Right', 0.5, 0.5, 0.12, 0.25);
+    const largeHand = makeSyntheticHand('Right', 0.5, 0.5, 0.34, 0.25);
+
+    expect(computeHandScale(smallHand.landmarks)).toBeCloseTo(0.12, 4);
+    expect(computeHandScale(largeHand.landmarks)).toBeCloseTo(0.34, 4);
+    expect(computePinchRatio(smallHand.landmarks).ratio).toBeCloseTo(0.25, 4);
+    expect(computePinchRatio(largeHand.landmarks).ratio).toBeCloseTo(0.25, 4);
+  });
+
+  it('debounces pinch start and prevents jitter re-triggers with hysteresis', () => {
+    const engine = new GestureEngine({
+      pinchStartRatio: 0.3,
+      pinchReleaseRatio: 0.45,
+      debounceMs: 30,
+      retriggerCooldownMs: 40,
+    });
+
+    let starts = 0;
+    let ends = 0;
+    engine.events.on('pinchStart', () => {
+      starts++;
+    });
+    engine.events.on('pinchEnd', () => {
+      ends++;
+    });
+
+    // Open hand
+    engine.processFrame(makeFrame(0, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.7)]));
+    expect(starts).toBe(0);
+
+    // Brief 10ms dip (noise) -> should NOT trigger
+    engine.processFrame(makeFrame(10, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.22)]));
+    engine.processFrame(makeFrame(20, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.6)]));
+    expect(starts).toBe(0);
+
+    // Sustained pinch >= 30ms -> triggers once
+    engine.processFrame(makeFrame(100, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.22)]));
+    engine.processFrame(makeFrame(135, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.22)]));
+    expect(starts).toBe(1);
+
+    // Jitter between 0.28 and 0.38 (inside hysteresis band) -> must stay pinched
+    engine.processFrame(makeFrame(160, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.38)]));
+    engine.processFrame(makeFrame(185, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.26)]));
+    expect(starts).toBe(1);
+    expect(ends).toBe(0);
+
+    // Clear release above 0.45 -> emits pinchEnd
+    engine.processFrame(makeFrame(210, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.55)]));
+    expect(ends).toBe(1);
+  });
+
+  it('reliably releases active pinch if hand disappears from frame', () => {
+    const engine = new GestureEngine({ debounceMs: 0 });
+    let ends = 0;
+    engine.events.on('pinchEnd', () => {
+      ends++;
+    });
+
+    engine.processFrame(makeFrame(0, [makeSyntheticHand('Right', 0.5, 0.5, 0.2, 0.2)]));
+    engine.processFrame(makeFrame(20, []));
+    expect(ends).toBe(1);
+  });
+
+  it('drives left-hand sustain and octave controls independently', () => {
+    const engine = new GestureEngine({ debounceMs: 0 });
+    const sustains: boolean[] = [];
+    const octaves: number[] = [];
+
+    engine.events.on('sustainChange', (s) => sustains.push(s));
+    engine.events.on('octaveChange', (o) => octaves.push(o));
+
+    engine.setLeftControlMode('sustain');
+    engine.processFrame(makeFrame(0, [makeSyntheticHand('Left', 0.2, 0.5, 0.2, 0.2)]));
+    engine.processFrame(makeFrame(40, [makeSyntheticHand('Left', 0.2, 0.5, 0.2, 0.6)]));
+    expect(sustains).toEqual([true, false]);
+
+    engine.setLeftControlMode('octave');
+    engine.processFrame(makeFrame(80, [makeSyntheticHand('Left', 0.2, 0.2, 0.2, 0.6)]));
+    expect(octaves[octaves.length - 1]).toBe(1);
+  });
+});
+
+describe('SpatialMappingEngine (calibration & key mapping)', () => {
+  it('calibrates a 2-corner zone even if corners are given in reverse order', () => {
+    const spatial = new SpatialMappingEngine();
+    spatial.startCalibration();
+    expect(spatial.getCalibrationStep()).toBe('top-left');
+
+    const step1 = spatial.captureCalibrationPoint({ x: 0.8, y: 0.7 });
+    expect(step1).toBeNull();
+    expect(spatial.getCalibrationStep()).toBe('bottom-right');
+
+    const box = spatial.captureCalibrationPoint({ x: 0.2, y: 0.3 });
+    expect(box).not.toBeNull();
+    expect(box?.left).toBeCloseTo(0.2, 4);
+    expect(box?.right).toBeCloseTo(0.8, 4);
+    expect(box?.top).toBeCloseTo(0.3, 4);
+    expect(box?.bottom).toBeCloseTo(0.7, 4);
+    expect(spatial.getCalibrationStep()).toBe('idle');
+  });
+
+  it('maps finger coordinates to piano keys and applies boundary hysteresis', () => {
+    const spatial = new SpatialMappingEngine();
+    spatial.setLayout('c-major-1oct'); // 8 keys: C4..C5
+    spatial.setCalibrationBox({ left: 0.1, right: 0.9, top: 0.2, bottom: 0.8, updatedAt: 1 });
+
+    // Outside zone
+    expect(spatial.mapPoint({ x: 0.05, y: 0.5 }).insideZone).toBe(false);
+
+    // Center of first key (C4): x = 0.1 + 0.0625 * 0.8 = 0.15
+    const first = spatial.mapPoint({ x: 0.15, y: 0.5 });
+    expect(first.insideZone).toBe(true);
+    expect(first.hoveredKey?.noteName).toBe('C4');
+
+    // Slightly past border into key 1 (within 8% hysteresis margin) -> stays on C4
+    const edgeJitter = spatial.mapPoint({ x: 0.1 + (1.04 / 8) * 0.8, y: 0.5 });
+    expect(edgeJitter.hoveredKey?.noteName).toBe('C4');
+
+    // Clearly inside key 1 (D4) -> switches to D4
+    const second = spatial.mapPoint({ x: 0.1 + (1.5 / 8) * 0.8, y: 0.5 });
+    expect(second.hoveredKey?.noteName).toBe('D4');
+  });
+
+  it('transposes keys cleanly on octave shift', () => {
+    const base = buildPianoKeys('c-major-1oct', 0);
+    const up = buildPianoKeys('c-major-1oct', 1);
+    expect(base[0].noteName).toBe('C4');
+    expect(up[0].noteName).toBe('C5');
+    expect(up[0].midi).toBe(base[0].midi + 12);
+  });
+});

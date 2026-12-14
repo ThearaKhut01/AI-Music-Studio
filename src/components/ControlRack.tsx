@@ -1,0 +1,352 @@
+import {
+  Circle,
+  Crosshair,
+  Disc,
+  Play,
+  RotateCcw,
+  Sliders,
+  Square,
+  Trash2,
+  Volume2,
+} from 'lucide-react';
+import type { StudioController, StudioSnapshot } from '@/controllers/StudioController';
+import type { KeyLayoutId, LeftHandControlMode } from '@/engines/types';
+import type { TranslationDictionary } from '@/i18n/translations';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+
+interface ControlRackProps {
+  controller: StudioController;
+  snapshot: StudioSnapshot;
+  t: TranslationDictionary;
+}
+
+function formatDuration(ms: number): string {
+  const sec = Math.max(0.1, ms / 1000);
+  return `${sec.toFixed(1)}s`;
+}
+
+export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
+  // Visual pinch meter: ratio 0.15 (full pinch) .. 0.85 (open hand)
+  const pinchProgress = Math.min(
+    100,
+    Math.max(0, ((0.85 - snapshot.rightPinchRatio) / (0.85 - 0.25)) * 100),
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Live Hand & Audio Telemetry */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t.rightHandLabel} &amp; {t.leftHandLabel}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {/* Right Hand Status */}
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-zinc-300">{t.rightHandLabel}</span>
+              {snapshot.rightDetected ? (
+                <Badge variant={snapshot.rightPinching ? 'success' : 'info'}>
+                  {snapshot.rightPinching ? t.pinchActive : t.pinchReady}
+                </Badge>
+              ) : (
+                <Badge variant="default">{t.noHandDetected}</Badge>
+              )}
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <span className="w-12 font-mono text-[10px] text-zinc-500">{t.pinchRatioLabel}</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-800">
+                <div
+                  className={`h-full transition-all duration-75 ${
+                    snapshot.rightPinching ? 'bg-emerald-400' : 'bg-cyan-400'
+                  }`}
+                  style={{ width: `${snapshot.rightDetected ? pinchProgress : 0}%` }}
+                />
+              </div>
+              <span className="w-10 text-right font-mono text-[10px] text-zinc-400">
+                {snapshot.rightDetected ? snapshot.rightPinchRatio.toFixed(2) : '—'}
+              </span>
+            </div>
+          </div>
+
+          {/* Left Hand Status */}
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-zinc-300">{t.leftHandLabel}</span>
+              {snapshot.leftDetected ? (
+                <Badge variant={snapshot.leftPinching ? 'warning' : 'default'}>
+                  {snapshot.leftPinching ? t.pinchActive : t.pinchReady}
+                </Badge>
+              ) : (
+                <Badge variant="default">{t.noHandDetected}</Badge>
+              )}
+            </div>
+          </div>
+
+          {/* Live Output Level Meter */}
+          <div className="flex items-center gap-2 pt-0.5">
+            <Volume2 className="h-3.5 w-3.5 text-zinc-400" />
+            <span className="w-12 text-[11px] text-zinc-400">{t.outputLevel}</span>
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800">
+              <div
+                className="h-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-cyan-300 transition-all duration-75"
+                style={{ width: `${Math.round(snapshot.outputLevel * 100)}%` }}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Camera Calibration */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-1.5">
+            <Crosshair className="h-3.5 w-3.5 text-emerald-400" />
+            {t.calibratingTitle}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2.5">
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              className="flex-1"
+              variant={snapshot.calibrationStep !== 'idle' ? 'secondary' : 'default'}
+              disabled={snapshot.cameraStatus !== 'active'}
+              onClick={() =>
+                snapshot.calibrationStep === 'idle'
+                  ? controller.startCalibration()
+                  : controller.cancelCalibration()
+              }
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+              {snapshot.calibrationStep === 'idle' ? t.calibrateZone : t.calibrateCancel}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => controller.resetCalibration()}
+              title={t.calibrateReset}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+          <p className="font-mono text-[10px] text-zinc-500">
+            X: {(snapshot.calibrationBox.left * 100).toFixed(0)}%–
+            {(snapshot.calibrationBox.right * 100).toFixed(0)}% • Y:{' '}
+            {(snapshot.calibrationBox.top * 100).toFixed(0)}%–
+            {(snapshot.calibrationBox.bottom * 100).toFixed(0)}%
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Musical & Audio Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-1.5">
+            <Sliders className="h-3.5 w-3.5 text-cyan-400" />
+            {t.instrumentAirPiano}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {/* Scale & Key Layout */}
+          <div className="space-y-1">
+            <label className="text-xs text-zinc-400">{t.keyLayoutLabel}</label>
+            <select
+              value={snapshot.keyLayoutId}
+              onChange={(e) => controller.setKeyLayout(e.target.value as KeyLayoutId)}
+              className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
+            >
+              <option value="c-major-2oct">{t.layoutTwoOctaves}</option>
+              <option value="c-major-1oct">{t.layoutOneOctave}</option>
+              <option value="c-pentatonic-2oct">{t.layoutPentatonic}</option>
+            </select>
+          </div>
+
+          {/* Left-Hand Control Mode */}
+          <div className="space-y-1">
+            <label className="text-xs text-zinc-400">{t.leftHandControlLabel}</label>
+            <select
+              value={snapshot.leftControlMode}
+              onChange={(e) => controller.setLeftControlMode(e.target.value as LeftHandControlMode)}
+              className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
+            >
+              <option value="sustain">{t.leftModeSustain}</option>
+              <option value="octave">{t.leftModeOctave}</option>
+              <option value="volume">{t.leftModeVolume}</option>
+              <option value="off">{t.leftModeOff}</option>
+            </select>
+          </div>
+
+          {/* Master Volume */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-xs">
+              <span className="text-zinc-400">{t.masterVolume}</span>
+              <span className="font-mono text-zinc-300">
+                {Math.round(snapshot.masterVolume * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={snapshot.masterVolume}
+              onChange={(e) => controller.setMasterVolume(parseFloat(e.target.value))}
+              className="w-full accent-emerald-500 cursor-pointer"
+            />
+          </div>
+
+          {/* Studio Reverb */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-xs">
+              <span className="text-zinc-400">{t.reverbMix}</span>
+              <span className="font-mono text-zinc-300">
+                {Math.round(snapshot.reverbWet * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={0.75}
+              step={0.01}
+              value={snapshot.reverbWet}
+              onChange={(e) => controller.setReverbWet(parseFloat(e.target.value))}
+              className="w-full accent-cyan-400 cursor-pointer"
+            />
+          </div>
+
+          {/* Camera Input & Toggles */}
+          {snapshot.cameras.length > 0 && (
+            <div className="space-y-1 pt-1">
+              <label className="text-xs text-zinc-400">{t.cameraDevice}</label>
+              <select
+                value={snapshot.selectedCameraId ?? ''}
+                onChange={(e) => void controller.switchCamera(e.target.value)}
+                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
+              >
+                {snapshot.cameras.map((cam) => (
+                  <option key={cam.deviceId} value={cam.deviceId}>
+                    {cam.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+            <label className="flex items-center gap-2 text-zinc-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={snapshot.mirrored}
+                onChange={(e) => controller.setMirrored(e.target.checked)}
+                className="rounded accent-emerald-500"
+              />
+              {t.mirrorVideo}
+            </label>
+            <label className="flex items-center gap-2 text-zinc-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={snapshot.showLandmarks}
+                onChange={(e) => controller.setShowLandmarks(e.target.checked)}
+                className="rounded accent-emerald-500"
+              />
+              {t.showLandmarks}
+            </label>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Performance Recorder (IndexedDB) */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5">
+              <Disc className="h-3.5 w-3.5 text-rose-400" />
+              {t.recorderTitle}
+            </span>
+            {snapshot.isRecording && (
+              <Badge variant="danger">
+                <Circle className="h-2 w-2 fill-current animate-pulse" />
+                REC
+              </Badge>
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2.5">
+          <Button
+            size="sm"
+            variant={snapshot.isRecording ? 'destructive' : 'outline'}
+            className="w-full"
+            onClick={() =>
+              snapshot.isRecording
+                ? void controller.stopRecording()
+                : controller.startRecording()
+            }
+          >
+            {snapshot.isRecording ? (
+              <>
+                <Square className="h-3.5 w-3.5 fill-current" />
+                {t.recordStop}
+              </>
+            ) : (
+              <>
+                <Circle className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
+                {t.recordStart}
+              </>
+            )}
+          </Button>
+
+          <div className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
+            {snapshot.takes.length === 0 ? (
+              <p className="text-[11px] text-zinc-500">{t.noTakesYet}</p>
+            ) : (
+              snapshot.takes.map((take) => {
+                const isPlaying = snapshot.playingTakeId === take.id;
+                return (
+                  <div
+                    key={take.id}
+                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-zinc-200">{take.name}</p>
+                      <p className="font-mono text-[10px] text-zinc-500">
+                        {formatDuration(take.durationMs)} • {Math.ceil(take.events.length / 2)} notes
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() =>
+                          isPlaying
+                            ? controller.stopPlayback()
+                            : void controller.playTake(take.id)
+                        }
+                        title={isPlaying ? t.playbackStop : t.playbackPlay}
+                      >
+                        {isPlaying ? (
+                          <Square className="h-3.5 w-3.5 text-amber-400 fill-current" />
+                        ) : (
+                          <Play className="h-3.5 w-3.5 text-emerald-400 fill-current" />
+                        )}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => void controller.deleteTake(take.id)}
+                        title={t.deleteTake}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-zinc-400 hover:text-rose-400" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

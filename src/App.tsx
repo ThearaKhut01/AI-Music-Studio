@@ -1,0 +1,144 @@
+import * as React from 'react';
+import {
+  Globe,
+  Music2,
+  Power,
+  PowerOff,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { AirPianoDeck } from '@/components/AirPianoDeck';
+import { CameraStage } from '@/components/CameraStage';
+import { ControlRack } from '@/components/ControlRack';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { StudioController, type StudioSnapshot } from '@/controllers/StudioController';
+import { TRANSLATIONS, type Locale } from '@/i18n/translations';
+
+export function App() {
+  const controllerRef = React.useRef<StudioController | null>(null);
+  if (!controllerRef.current) {
+    controllerRef.current = new StudioController();
+  }
+  const controller = controllerRef.current;
+
+  const [snapshot, setSnapshot] = React.useState<StudioSnapshot>(() => controller.getSnapshot());
+  const [locale, setLocale] = React.useState<Locale>('en');
+
+  React.useEffect(() => {
+    const unsub = controller.events.on('snapshot', (next) => {
+      setSnapshot(next);
+    });
+    return () => {
+      unsub();
+    };
+  }, [controller]);
+
+  React.useEffect(() => {
+    return () => {
+      controller.dispose();
+    };
+  }, [controller]);
+
+  const t = TRANSLATIONS[locale];
+  const isStudioActive =
+    snapshot.cameraStatus === 'active' || snapshot.cameraStatus === 'starting';
+
+  return (
+    <div className="studio-grid-bg min-h-screen bg-zinc-950 text-zinc-100">
+      {/* Studio Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400">
+              <Music2 className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-zinc-100 leading-tight">
+                {t.appTitle}
+              </h1>
+              <p className="text-[11px] text-zinc-400">{t.appSubtitle}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Audio Engine Unlock Status */}
+            {snapshot.audioUnlocked ? (
+              <Badge variant="success">
+                <Volume2 className="h-3 w-3" />
+                {t.audioUnlocked}
+              </Badge>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void controller.unlockAudio()}
+              >
+                <VolumeX className="h-3.5 w-3.5 text-amber-400" />
+                {t.enableAudio}
+              </Button>
+            )}
+
+            {/* Panic / All Notes Off */}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => controller.panicAllNotesOff()}
+              disabled={snapshot.activeNotes.length === 0 && !snapshot.sustainActive}
+            >
+              {t.panicAllNotesOff}
+            </Button>
+
+            {/* English / Khmer Language Toggle */}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setLocale((prev) => (prev === 'en' ? 'km' : 'en'))}
+              title="Switch Language (English / Khmer)"
+            >
+              <Globe className="h-3.5 w-3.5" />
+              {locale === 'en' ? 'EN / ខ្មែរ' : 'ខ្មែរ / EN'}
+            </Button>
+
+            {/* Primary Start / Stop Studio Control */}
+            <Button
+              size="sm"
+              variant={isStudioActive ? 'destructive' : 'default'}
+              onClick={() =>
+                isStudioActive ? controller.stopStudio() : void controller.startStudio()
+              }
+            >
+              {isStudioActive ? (
+                <>
+                  <PowerOff className="h-3.5 w-3.5" />
+                  {t.stopStudio}
+                </>
+              ) : (
+                <>
+                  <Power className="h-3.5 w-3.5" />
+                  {t.startStudio}
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Studio Workspace */}
+      <main className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-12">
+        {/* Left/Center Performance Stage */}
+        <section className="flex flex-col gap-4 lg:col-span-8 xl:col-span-9">
+          <CameraStage controller={controller} snapshot={snapshot} t={t} />
+          <AirPianoDeck controller={controller} snapshot={snapshot} t={t} />
+        </section>
+
+        {/* Right Control & Telemetry Rack */}
+        <aside className="lg:col-span-4 xl:col-span-3">
+          <ControlRack controller={controller} snapshot={snapshot} t={t} />
+        </aside>
+      </main>
+    </div>
+  );
+}
+
+export default App;

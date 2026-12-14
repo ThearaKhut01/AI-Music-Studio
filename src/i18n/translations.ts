@@ -1,0 +1,243 @@
+export type Locale = 'en' | 'km';
+
+export interface TranslationDictionary {
+  appTitle: string;
+  appSubtitle: string;
+  startStudio: string;
+  stopStudio: string;
+  cameraStarting: string;
+  cameraActive: string;
+  cameraOffline: string;
+  cameraPermissionDenied: string;
+  cameraNotFound: string;
+  cameraBusy: string;
+  cameraUnsupported: string;
+  trackingLoading: string;
+  trackingReady: string;
+  trackingError: string;
+  delegateGpu: string;
+  delegateCpu: string;
+  audioUnlocked: string;
+  audioLocked: string;
+  enableAudio: string;
+  panicAllNotesOff: string;
+  calibrateZone: string;
+  calibratingTitle: string;
+  calibrateStep1: string;
+  calibrateStep2: string;
+  calibrateCapture: string;
+  calibrateCancel: string;
+  calibrateReset: string;
+  calibrationSaved: string;
+  rightHandLabel: string;
+  leftHandLabel: string;
+  pinchActive: string;
+  pinchReady: string;
+  noHandDetected: string;
+  instrumentAirPiano: string;
+  instrumentAirSynth: string;
+  instrumentAirDrums: string;
+  instrumentAirBass: string;
+  instrumentSelectorLabel: string;
+  synthFilterLabel: string;
+  metronomeLabel: string;
+  exportTake: string;
+  drumsTwoHandHint: string;
+  keyLayoutLabel: string;
+  layoutTwoOctaves: string;
+  layoutOneOctave: string;
+  layoutPentatonic: string;
+  leftHandControlLabel: string;
+  leftModeSustain: string;
+  leftModeOctave: string;
+  leftModeVolume: string;
+  leftModeOff: string;
+  sustainOn: string;
+  sustainOff: string;
+  octaveLabel: string;
+  masterVolume: string;
+  reverbMix: string;
+  cameraDevice: string;
+  mirrorVideo: string;
+  showLandmarks: string;
+  activeNote: string;
+  hoveredKey: string;
+  recorderTitle: string;
+  recordStart: string;
+  recordStop: string;
+  playbackPlay: string;
+  playbackStop: string;
+  savedTakes: string;
+  noTakesYet: string;
+  deleteTake: string;
+  airPlayingHint: string;
+  handsDetected: string;
+  fpsLabel: string;
+  pinchRatioLabel: string;
+  outputLevel: string;
+  clickKeyHint: string;
+  retryCamera: string;
+}
+
+export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
+  en: {
+    appTitle: 'AI Hand Music Studio',
+    appSubtitle: 'Air Piano • Real-Time Spatial Hand Tracking',
+    startStudio: 'Start Studio',
+    stopStudio: 'Stop Studio',
+    cameraStarting: 'Starting Camera...',
+    cameraActive: 'Camera Live',
+    cameraOffline: 'Camera Off',
+    cameraPermissionDenied:
+      'Camera permission was denied. Allow webcam access in your browser address bar and click Retry.',
+    cameraNotFound: 'No webcam was detected on this device. Connect a camera and click Retry.',
+    cameraBusy: 'Camera is currently in use by another application. Close it and click Retry.',
+    cameraUnsupported:
+      'Webcam API is unavailable in this browser or context. Use Chrome or Edge over HTTPS or localhost.',
+    trackingLoading: 'Loading Hand Landmarker...',
+    trackingReady: 'Tracking Active',
+    trackingError: 'Tracking Error',
+    delegateGpu: 'GPU',
+    delegateCpu: 'CPU Fallback',
+    audioUnlocked: 'Audio Ready',
+    audioLocked: 'Audio Locked',
+    enableAudio: 'Enable Audio',
+    panicAllNotesOff: 'All Notes Off',
+    calibrateZone: 'Calibrate Play Zone',
+    calibratingTitle: 'Air Zone Calibration',
+    calibrateStep1: 'Point your RIGHT index finger to the TOP-LEFT corner of your playing area, then hold pinch or click Capture.',
+    calibrateStep2: 'Point your RIGHT index finger to the BOTTOM-RIGHT corner of your playing area, then hold pinch or click Capture.',
+    calibrateCapture: 'Capture Corner',
+    calibrateCancel: 'Cancel',
+    calibrateReset: 'Reset Default',
+    calibrationSaved: 'Zone Calibrated',
+    rightHandLabel: 'Right Hand (Notes)',
+    leftHandLabel: 'Left Hand (Control)',
+    pinchActive: 'PINCHING',
+    pinchReady: 'OPEN',
+    noHandDetected: 'Not Detected',
+    instrumentAirPiano: 'Air Piano',
+    instrumentAirSynth: 'Air Synth',
+    instrumentAirDrums: 'Air Drums',
+    instrumentAirBass: 'Air Bass',
+    instrumentSelectorLabel: 'Instrument',
+    synthFilterLabel: 'Filter Sweep (Y)',
+    metronomeLabel: 'Metronome',
+    exportTake: 'Export JSON',
+    drumsTwoHandHint: 'Two-hand Air Drums active • Pinch with either hand over a pad to strike',
+    keyLayoutLabel: 'Scale & Keys',
+    layoutTwoOctaves: 'C Major • 2 Octaves (14 Keys)',
+    layoutOneOctave: 'C Major • 1 Octave (8 Keys)',
+    layoutPentatonic: 'C Pentatonic • 2 Octaves (10 Keys)',
+    leftHandControlLabel: 'Left-Hand Control',
+    leftModeSustain: 'Sustain Pedal (Pinch)',
+    leftModeOctave: 'Octave Shift (Height)',
+    leftModeVolume: 'Expression Volume (Height)',
+    leftModeOff: 'Disabled',
+    sustainOn: 'SUSTAIN ON',
+    sustainOff: 'SUSTAIN OFF',
+    octaveLabel: 'Octave',
+    masterVolume: 'Master Volume',
+    reverbMix: 'Studio Reverb',
+    cameraDevice: 'Camera Input',
+    mirrorVideo: 'Mirror Preview',
+    showLandmarks: 'Hand Overlay',
+    activeNote: 'Playing',
+    hoveredKey: 'Aiming',
+    recorderTitle: 'Performance Recorder',
+    recordStart: 'Record',
+    recordStop: 'Stop Rec',
+    playbackPlay: 'Play',
+    playbackStop: 'Stop',
+    savedTakes: 'Saved Takes (IndexedDB)',
+    noTakesYet: 'No recorded takes yet. Pinch notes while recording to save a take.',
+    deleteTake: 'Delete',
+    airPlayingHint: 'Move right index finger across the calibrated zone. Pinch thumb + index to play, release to stop.',
+    handsDetected: 'Hands',
+    fpsLabel: 'FPS',
+    pinchRatioLabel: 'Pinch',
+    outputLevel: 'Output',
+    clickKeyHint: 'Hands-free air playing active • Keys can also be clicked to audition audio',
+    retryCamera: 'Retry Camera',
+  },
+  km: {
+    appTitle: 'ស្ទូឌីយោតន្ត្រីដៃ AI',
+    appSubtitle: 'ព្យាណូអាកាស • តាមដានដៃក្នុងពេលជាក់ស្តែង',
+    startStudio: 'ចាប់ផ្តើមស្ទូឌីយោ',
+    stopStudio: 'បញ្ឈប់ស្ទូឌីយោ',
+    cameraStarting: 'កំពុងបើកកាមេរ៉ា...',
+    cameraActive: 'កាមេរ៉ាកំពុងដំណើរការ',
+    cameraOffline: 'កាមេរ៉ាបិទ',
+    cameraPermissionDenied:
+      'ការអនុញ្ញាតកាមេរ៉ាត្រូវបានបដិសេធ។ សូមអនុញ្ញាតកាមេរ៉ាក្នុងកម្មវិធីរុករក រួចចុចព្យាយាមម្តងទៀត។',
+    cameraNotFound: 'រកមិនឃើញកាមេរ៉ានៅលើឧបករណ៍នេះទេ។ សូមភ្ជាប់កាមេរ៉ា រួចចុចព្យាយាមម្តងទៀត។',
+    cameraBusy: 'កាមេរ៉ាកំពុងត្រូវបានប្រើដោយកម្មវិធីផ្សេង។ សូមបិទវា រួចចុចព្យាយាមម្តងទៀត។',
+    cameraUnsupported:
+      'កម្មវិធីរុករកនេះមិនគាំទ្រ API កាមេរ៉ាទេ។ សូមប្រើ Chrome ឬ Edge តាម HTTPS ឬ localhost។',
+    trackingLoading: 'កំពុងផ្ទុកប្រព័ន្ធតាមដានដៃ...',
+    trackingReady: 'ការតាមដានដំណើរការ',
+    trackingError: 'កំហុសការតាមដាន',
+    delegateGpu: 'GPU',
+    delegateCpu: 'CPU បម្រុង',
+    audioUnlocked: 'សំឡេងរួចរាល់',
+    audioLocked: 'សំឡេងជាប់សោ',
+    enableAudio: 'បើកសំឡេង',
+    panicAllNotesOff: 'បិទណូតទាំងអស់',
+    calibrateZone: 'ក្រិតតំបន់លេង',
+    calibratingTitle: 'ការក្រិតតំបន់លេងលើអាកាស',
+    calibrateStep1: 'ចង្អុលម្រាមដៃចង្អុលស្តាំទៅជ្រុងលើ-ឆ្វេងនៃតំបន់លេង បន្ទាប់មកខ្ទាស់ម្រាម ឬចុចថតយក។',
+    calibrateStep2: 'ចង្អុលម្រាមដៃចង្អុលស្តាំទៅជ្រុងក្រោម-ស្តាំនៃតំបន់លេង បន្ទាប់មកខ្ទាស់ម្រាម ឬចុចថតយក។',
+    calibrateCapture: 'ថតយកជ្រុង',
+    calibrateCancel: 'បោះបង់',
+    calibrateReset: 'កំណត់លំនាំដើម',
+    calibrationSaved: 'បានក្រិតតំបន់រួចរាល់',
+    rightHandLabel: 'ដៃស្តាំ (ណូតតន្ត្រី)',
+    leftHandLabel: 'ដៃឆ្វេង (ការគ្រប់គ្រង)',
+    pinchActive: 'កំពុងខ្ទាស់',
+    pinchReady: 'បើកម្រាម',
+    noHandDetected: 'មិនឃើញដៃ',
+    instrumentAirPiano: 'ព្យាណូអាកាស',
+    instrumentAirSynth: 'ស៊ីនថេសៃហ្សឺអាកាស',
+    instrumentAirDrums: 'ស្គរអាកាស',
+    instrumentAirBass: 'បាសអាកាស',
+    instrumentSelectorLabel: 'ឧបករណ៍តន្ត្រី',
+    synthFilterLabel: 'តម្រងសំឡេង (Y)',
+    metronomeLabel: 'មេត្រូណូម',
+    exportTake: 'នាំចេញ JSON',
+    drumsTwoHandHint: 'ស្គរអាកាសដៃទាំងពីរដំណើរការ • ខ្ទាស់ដៃណាមួយលើបន្ទះដើម្បីវាយស្គរ',
+    keyLayoutLabel: 'មាត្រដ្ឋាន និងគ្រាប់ចុច',
+    layoutTwoOctaves: 'C Major • 2 អុកតាវ (14 គ្រាប់)',
+    layoutOneOctave: 'C Major • 1 អុកតាវ (8 គ្រាប់)',
+    layoutPentatonic: 'C Pentatonic • 2 អុកតាវ (10 គ្រាប់)',
+    leftHandControlLabel: 'ការគ្រប់គ្រងដៃឆ្វេង',
+    leftModeSustain: 'បន្លាយសំឡេង (ខ្ទាស់)',
+    leftModeOctave: 'ប្តូរអុកតាវ (កម្ពស់ដៃ)',
+    leftModeVolume: 'កម្រិតសំឡេង (កម្ពស់ដៃ)',
+    leftModeOff: 'បិទ',
+    sustainOn: 'បន្លាយសំឡេង បើក',
+    sustainOff: 'បន្លាយសំឡេង បិទ',
+    octaveLabel: 'អុកតាវ',
+    masterVolume: 'កម្រិតសំឡេងរួម',
+    reverbMix: 'សំឡេងអេកូស្ទូឌីយោ',
+    cameraDevice: 'ឧបករណ៍កាមេរ៉ា',
+    mirrorVideo: 'ឆ្លុះកញ្ចក់វីដេអូ',
+    showLandmarks: 'បង្ហាញចំណុចដៃ',
+    activeNote: 'កំពុងលេង',
+    hoveredKey: 'កំពុងតម្រង់',
+    recorderTitle: 'ឧបករណ៍ថតការសម្តែង',
+    recordStart: 'ថត',
+    recordStop: 'ឈប់ថត',
+    playbackPlay: 'ចាក់ស្តាប់',
+    playbackStop: 'ឈប់',
+    savedTakes: 'ការថតដែលបានរក្សាទុក (IndexedDB)',
+    noTakesYet: 'មិនទាន់មានការថតទេ។ ខ្ទាស់ណូតពេលកំពុងថតដើម្បីរក្សាទុក។',
+    deleteTake: 'លុប',
+    airPlayingHint: 'រំកិលម្រាមចង្អុលស្តាំក្នុងតំបន់ក្រិត។ ខ្ទាស់មេដៃ និងម្រាមចង្អុលដើម្បីលេង លែងដើម្បីឈប់។',
+    handsDetected: 'ដៃ',
+    fpsLabel: 'FPS',
+    pinchRatioLabel: 'ខ្ទាស់',
+    outputLevel: 'កម្រិតចេញ',
+    clickKeyHint: 'ការលេងលើអាកាសដំណើរការ • អាចចុចគ្រាប់ចុចដើម្បីសាកល្បងសំឡេងផងដែរ',
+    retryCamera: 'ព្យាយាមបើកកាមេរ៉ាម្តងទៀត',
+  },
+};

@@ -1,0 +1,81 @@
+# AI Hand Music Studio Web
+
+Real-time, hands-free air instrument studio running completely locally in Chrome and Microsoft Edge. Track both hands via webcam using MediaPipe Hand Landmarker, calibrate a personal virtual playing zone in free space, pinch thumb and index finger to play the **Air Piano** with real-time Tone.js Web Audio synthesis, and use your left hand for live musical controls.
+
+## Features (Milestone 1 — Air Piano)
+
+- **Hands-Free Air Playing**: Move your right index finger across the calibrated virtual playing zone; pinch thumb + index finger to trigger a note and release to stop it.
+- **Scale-Normalized Gesture Recognition**: Pinch detection normalizes thumb-to-index distance by hand scale (palm/wrist reference) with Schmitt-trigger hysteresis and debounce, preventing jitter and working reliably across hand sizes and camera distances.
+- **Two-Hand Tracking with GPU/CPU Fallback**: MediaPipe `@mediapipe/tasks-vision` `HandLandmarker` (`numHands: 2`) using locally bundled WASM assets, preferring GPU delegate and automatically falling back to CPU when WebGL acceleration is unavailable.
+- **Interactive Air Calibration**: 2-corner guided air calibration (capture corners hands-free via right-hand pinch or via button) with persistence in IndexedDB.
+- **Configurable Left-Hand Controls**: Switch the left hand between Sustain Pedal (pinch), Octave Shift (vertical height), Expression Volume (vertical height), or Off.
+- **Real-Time Audio Engine**: Polyphonic Tone.js FM Air Piano routed through a studio compressor, stereo reverb, master gain, limiter, and live output meter, with reliable note release on pinch end, hand loss, tab hide, or Panic (All Notes Off).
+- **Performance Recorder**: Record, play back, and delete Air Piano takes stored locally in IndexedDB.
+- **Localization**: Instant English (`en`) and Khmer (`km`) UI language toggle.
+- **Privacy First**: Zero backend and zero cloud video upload. All computer vision and audio processing run locally in your browser.
+
+## Architecture
+
+Independent, decoupled engines live under `src/engines/` and communicate through typed event buses (`TypedEventBus`), orchestrated outside React by `src/controllers/StudioController.ts`:
+
+| Module | Responsibility |
+| --- | --- |
+| `src/engines/CameraEngine.ts` | Webcam stream lifecycle, device enumeration, graceful permission/hardware error handling |
+| `src/engines/HandTrackingEngine.ts` | MediaPipe Hand Landmarker (`numHands: 2`), GPU-to-CPU fallback, mirrored coordinate normalization, FPS tracking |
+| `src/engines/GestureEngine.ts` | Scale-invariant pinch detection, hysteresis & debounce, fingertip EMA smoothing, left-hand control extraction |
+| `src/engines/SpatialMappingEngine.ts` | Calibrated virtual playing area, 2-corner calibration state machine, scale layouts, boundary hysteresis |
+| `src/engines/AudioEngine.ts` | Web Audio / Tone.js autoplay unlock, master bus (compressor, reverb, gain, limiter, meter) |
+| `src/engines/InstrumentEngine.ts` | Polyphonic Air Piano synthesis, sustain pedal voice tracking, guaranteed note release & cleanup |
+| `src/engines/RecordingEngine.ts` | Timestamped note event recording, playback scheduling, IndexedDB persistence |
+| `src/services/StorageService.ts` | IndexedDB persistence for calibration zones and recorded takes |
+
+## Prerequisites
+
+- **Node.js**: v20+ (tested on Node v26.15.0 / npm 11.21.3)
+- **Browser**: Google Chrome or Microsoft Edge (desktop) with webcam access
+- **Context**: `localhost` or `https://` (required by browser `getUserMedia` security policy)
+
+## Installation & Setup
+
+```bash
+npm install
+```
+
+MediaPipe WASM binaries are automatically copied from `node_modules/@mediapipe/tasks-vision/wasm` to `public/mediapipe/wasm` before `dev` and `build` via `npm run sync:wasm`.
+
+## Development
+
+```bash
+npm run dev
+```
+
+Open the local URL printed by Vite (default `http://localhost:5173`) in Chrome or Edge:
+
+1. Click **Start Studio** to unlock Web Audio and grant webcam permission.
+2. Raise your **right hand** into the green calibrated zone and move your index finger across the piano lanes.
+3. **Pinch** thumb and index finger together to play the aimed note; release to stop it.
+4. Click **Calibrate Play Zone** to customize the playing box to your reach (point to Top-Left and pinch, then point to Bottom-Right and pinch).
+5. Use your **left hand** for sustain (pinch), octave shift, or expression volume.
+
+## Testing & Verification
+
+```bash
+# TypeScript strict typecheck
+npm run typecheck
+
+# Isolated unit tests (GestureEngine & SpatialMappingEngine)
+npm run test
+
+# Production build
+npm run build
+```
+
+## Deployment
+
+Build static assets into `dist/`:
+
+```bash
+npm run build
+```
+
+Deploy `dist/` to any static HTTPS host (Cloudflare Pages, Vercel, Netlify, GitHub Pages, or Nginx). Ensure the site is served over **HTTPS** so browsers allow webcam access (`navigator.mediaDevices.getUserMedia`), and ensure `public/mediapipe/wasm/*` files are served with standard `application/wasm` MIME types.

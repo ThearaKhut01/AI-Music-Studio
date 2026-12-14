@@ -1,5 +1,15 @@
 import * as React from 'react';
-import { AlertTriangle, Camera, Crosshair, Hand, Loader2, Play, RotateCcw } from 'lucide-react';
+import {
+  AlertTriangle,
+  Camera,
+  Crosshair,
+  Hand,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
 import {
   computeAirQuickSlots,
   type LiveRenderPayload,
@@ -337,6 +347,25 @@ export function CameraStage({ controller, snapshot, t }: CameraStageProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = React.useState(false);
+
+  React.useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(document.fullscreenElement === containerRef.current);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = React.useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement === el) {
+      void document.exitFullscreen?.();
+    } else {
+      void el.requestFullscreen?.();
+    }
+  }, []);
 
   React.useEffect(() => {
     controller.attachVideoElement(videoRef.current);
@@ -454,13 +483,25 @@ export function CameraStage({ controller, snapshot, t }: CameraStageProps) {
         </div>
 
         {snapshot.cameraStatus === 'active' && (
-          <div className="flex items-center gap-2 font-mono text-xs">
+          <div className="pointer-events-auto flex items-center gap-2 font-mono text-xs">
             <Badge variant="default">
               {t.handsDetected}: {snapshot.handsCount}/2
             </Badge>
             <Badge variant="default">
               {snapshot.fps} {t.fpsLabel}
             </Badge>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              title={isFullscreen ? t.fullscreenExit : t.fullscreenEnter}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900/85 text-zinc-200 hover:border-emerald-500/60 hover:text-emerald-300 cursor-pointer"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+            </button>
           </div>
         )}
       </div>

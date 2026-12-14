@@ -38,6 +38,50 @@ export function App() {
   }, [controller]);
 
   React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'SELECT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.code === 'Escape') {
+        if (guideOpen) {
+          setGuideOpen(false);
+        } else if (controller.spatial.getCalibrationStep() !== 'idle') {
+          controller.cancelCalibration();
+        } else {
+          controller.panicAllNotesOff();
+        }
+      } else if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        if (controller.recording.getIsRecording()) {
+          void controller.stopRecording();
+        } else {
+          controller.startRecording();
+        }
+      } else if (e.key === 'm' || e.key === 'M') {
+        void controller.setMetronomeEnabled(!controller.audio.isMetronomeEnabled());
+      } else if (e.key === '1') {
+        controller.setInstrument('air-piano');
+      } else if (e.key === '2') {
+        controller.setInstrument('air-synth');
+      } else if (e.key === '3') {
+        controller.setInstrument('air-drums');
+      } else if (e.key === '4') {
+        controller.setInstrument('air-bass');
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [controller, guideOpen]);
+
+  React.useEffect(() => {
     return () => {
       controller.dispose();
     };

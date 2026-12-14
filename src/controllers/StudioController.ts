@@ -85,6 +85,7 @@ export interface StudioSnapshot {
   audioUnlocked: boolean;
   masterVolume: number;
   reverbWet: number;
+  delayWet: number;
   outputLevel: number;
   fps: number;
   handsCount: number;
@@ -116,7 +117,7 @@ export interface StudioSnapshot {
   hoveredNote: string | null;
   activeNotes: string[];
   isRecording: boolean;
-  playingTakeId: string | null;
+  playingTakeIds: string[];
   loopEnabled: boolean;
   takes: RecordedTake[];
 }
@@ -234,6 +235,7 @@ export class StudioController {
       if (savedPrefs.pinchSensitivity) this.gesture.setSensitivityPreset(savedPrefs.pinchSensitivity);
       if (typeof savedPrefs.masterVolume === 'number') this.audio.setMasterVolume(savedPrefs.masterVolume);
       if (typeof savedPrefs.reverbWet === 'number') this.audio.setReverbWet(savedPrefs.reverbWet);
+      if (typeof savedPrefs.delayWet === 'number') this.audio.setDelayWet(savedPrefs.delayWet);
       if (typeof savedPrefs.metronomeBpm === 'number') this.audio.setMetronomeBpm(savedPrefs.metronomeBpm);
       if (typeof savedPrefs.mirrored === 'boolean') {
         this.mirrored = savedPrefs.mirrored;
@@ -263,6 +265,7 @@ export class StudioController {
       pinchSensitivity: this.gesture.getSensitivityPreset(),
       masterVolume: this.audio.getMasterVolume(),
       reverbWet: this.audio.getReverbWet(),
+      delayWet: this.audio.getDelayWet(),
       metronomeBpm: this.audio.getMetronomeBpm(),
       mirrored: this.mirrored,
       showLandmarks: this.showLandmarks,
@@ -502,7 +505,7 @@ export class StudioController {
     });
 
     this.recording.events.on('recordingChange', () => this.emitSnapshot(true));
-    this.recording.events.on('playingTakeIdChange', () => this.emitSnapshot(true));
+    this.recording.events.on('playingTakeIdsChange', () => this.emitSnapshot(true));
     this.recording.events.on('loopChange', () => this.emitSnapshot(true));
     this.recording.events.on('takesChanged', () => this.emitSnapshot(true));
   }
@@ -623,6 +626,12 @@ export class StudioController {
 
   setReverbWet(wet: number): void {
     this.audio.setReverbWet(wet);
+    this.persistPreferences();
+    this.emitSnapshot(true);
+  }
+
+  setDelayWet(wet: number): void {
+    this.audio.setDelayWet(wet);
     this.persistPreferences();
     this.emitSnapshot(true);
   }
@@ -773,6 +782,10 @@ export class StudioController {
     this.recording.playTake(takeId);
   }
 
+  stopTake(takeId: string): void {
+    this.recording.stopTake(takeId);
+  }
+
   stopPlayback(): void {
     this.recording.stopPlayback();
   }
@@ -795,6 +808,7 @@ export class StudioController {
       audioUnlocked: this.audio.isUnlocked(),
       masterVolume: this.audio.getMasterVolume(),
       reverbWet: this.audio.getReverbWet(),
+      delayWet: this.audio.getDelayWet(),
       outputLevel: this.audio.getOutputLevelNormalized(),
       fps: this.lastTrackingFrame?.fps ?? 0,
       handsCount: this.lastTrackingFrame?.hands.length ?? 0,
@@ -826,7 +840,7 @@ export class StudioController {
       hoveredNote: this.lastSpatial.hoveredKey?.noteName ?? null,
       activeNotes: this.instrument.getActiveNotes(),
       isRecording: this.recording.getIsRecording(),
-      playingTakeId: this.recording.getPlayingTakeId(),
+      playingTakeIds: this.recording.getPlayingTakeIds(),
       loopEnabled: this.recording.isLoopEnabled(),
       takes: this.recording.getTakes(),
     };

@@ -120,6 +120,7 @@ export interface StudioPreferences {
   pinchSensitivity: PinchSensitivityPreset;
   masterVolume: number;
   reverbWet: number;
+  delayWet: number;
   metronomeBpm: number;
   mirrored: boolean;
   showLandmarks: boolean;

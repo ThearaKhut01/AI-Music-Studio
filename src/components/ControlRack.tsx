@@ -366,6 +366,25 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
             />
           </div>
 
+          {/* Tempo-Synced Delay */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-xs">
+              <span className="text-zinc-400">{t.delayMix}</span>
+              <span className="font-mono text-zinc-300">
+                {Math.round(snapshot.delayWet * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={0.55}
+              step={0.01}
+              value={snapshot.delayWet}
+              onChange={(e) => controller.setDelayWet(parseFloat(e.target.value))}
+              className="w-full accent-violet-400 cursor-pointer"
+            />
+          </div>
+
           {/* Camera Input & Toggles */}
           {snapshot.cameras.length > 0 && (
             <div className="space-y-1 pt-1">
@@ -464,6 +483,16 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
             >
               <Repeat className="h-3.5 w-3.5" />
             </Button>
+            {snapshot.playingTakeIds.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => controller.stopPlayback()}
+                title={t.stopAllTakes}
+              >
+                <Square className="h-3 w-3 fill-amber-400 text-amber-400" />
+              </Button>
+            )}
           </div>
 
           <div className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
@@ -471,11 +500,15 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
               <p className="text-[11px] text-zinc-500">{t.noTakesYet}</p>
             ) : (
               snapshot.takes.map((take) => {
-                const isPlaying = snapshot.playingTakeId === take.id;
+                const isPlaying = snapshot.playingTakeIds.includes(take.id);
                 return (
                   <div
                     key={take.id}
-                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1.5"
+                    className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 ${
+                      isPlaying
+                        ? 'border-emerald-500/50 bg-emerald-950/25'
+                        : 'border-zinc-800 bg-zinc-950/70'
+                    }`}
                   >
                     <div className="min-w-0">
                       <p className="truncate text-xs font-medium text-zinc-200">{take.name}</p>
@@ -489,7 +522,7 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
                         variant="ghost"
                         onClick={() =>
                           isPlaying
-                            ? controller.stopPlayback()
+                            ? controller.stopTake(take.id)
                             : void controller.playTake(take.id)
                         }
                         title={isPlaying ? t.playbackStop : t.playbackPlay}

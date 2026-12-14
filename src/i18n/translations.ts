@@ -77,6 +77,10 @@ export interface TranslationDictionary {
   octaveLabel: string;
   masterVolume: string;
   reverbMix: string;
+  delayMix: string;
+  fullscreenEnter: string;
+  fullscreenExit: string;
+  stopAllTakes: string;
   cameraDevice: string;
   mirrorVideo: string;
   showLandmarks: string;
@@ -179,6 +183,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     octaveLabel: 'Octave',
     masterVolume: 'Master Volume',
     reverbMix: 'Studio Reverb',
+    delayMix: 'Tempo Delay',
+    fullscreenEnter: 'Fullscreen Stage',
+    fullscreenExit: 'Exit Fullscreen',
+    stopAllTakes: 'Stop All',
     cameraDevice: 'Camera Input',
     mirrorVideo: 'Mirror Preview',
     showLandmarks: 'Hand Overlay',
@@ -279,6 +287,10 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     octaveLabel: 'អុកតាវ',
     masterVolume: 'កម្រិតសំឡេងរួម',
     reverbMix: 'សំឡេងអេកូស្ទូឌីយោ',
+    delayMix: 'ឌីឡេតាមចង្វាក់',
+    fullscreenEnter: 'ពេញអេក្រង់',
+    fullscreenExit: 'ចាកចេញពីពេញអេក្រង់',
+    stopAllTakes: 'ឈប់ទាំងអស់',
     cameraDevice: 'ឧបករណ៍កាមេរ៉ា',
     mirrorVideo: 'ឆ្លុះកញ្ចក់វីដេអូ',
     showLandmarks: 'បង្ហាញចំណុចដៃ',

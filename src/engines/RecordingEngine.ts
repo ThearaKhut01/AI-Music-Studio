@@ -7,7 +7,7 @@ import type { RecordedNoteEvent, RecordedTake } from './types';
 
 export interface RecordingEngineEvents {
   recordingChange: boolean;
-  playingTakeIdChange: string | null;
+  playingTakeIdsChange: string[];
   loopChange: boolean;
   takesChanged: RecordedTake[];
 }
@@ -36,9 +36,8 @@ export class RecordingEngine {
   private audioChunks: Blob[] = [];
   private activeAudioMime = '';
 
-  private playingTakeId: string | null = null;
+  private playingTakeTimers = new Map<string, number[]>();
   private loopEnabled = false;
-  private playbackTimers: number[] = [];
   private takes: RecordedTake[] = [];
 
   constructor(storage: StorageService, audio: AudioEngine, instrument: InstrumentEngine) {
@@ -61,8 +60,12 @@ export class RecordingEngine {
     return this.isRecording;
   }
 
-  getPlayingTakeId(): string | null {
-    return this.playingTakeId;
+  getPlayingTakeIds(): string[] {
+    return Array.from(this.playingTakeTimers.keys());
+  }
+
+  isTakePlaying(takeId: string): boolean {
+    return this.playingTakeTimers.has(takeId);
   }
 
   isLoopEnabled(): boolean {
@@ -75,8 +78,8 @@ export class RecordingEngine {
   }
 
   startRecording(): void {
-    // Allow recording over a looping take for live layering; stop non-looping playback
-    if (this.playingTakeId && !this.loopEnabled) {
+    // Allow recording over looping takes for live multi-track layering; stop non-looping playback
+    if (this.playingTakeTimers.size > 0 && !this.loopEnabled) {
       this.stopPlayback();
     }
     this.buffer = [];
@@ -187,52 +190,68 @@ export class RecordingEngine {
   }
 
   playTake(takeId: string): void {
-    this.stopPlayback();
     const take = this.takes.find((t) => t.id === takeId);
     if (!take) return;
+    if (this.playingTakeTimers.has(takeId)) {
+      this.stopTake(takeId);
+    }
 
-    this.playingTakeId = take.id;
-    this.events.emit('playingTakeIdChange', take.id);
+    this.playingTakeTimers.set(take.id, []);
+    this.events.emit('playingTakeIdsChange', this.getPlayingTakeIds());
     this.scheduleTakePass(take);
   }
 
   private scheduleTakePass(take: RecordedTake): void {
-    if (this.playingTakeId !== take.id) return;
+    if (!this.playingTakeTimers.has(take.id)) return;
+    const timers: number[] = [];
+    this.playingTakeTimers.set(take.id, timers);
 
     for (const ev of take.events) {
       const timerId = window.setTimeout(() => {
-        if (this.playingTakeId !== take.id) return;
+        if (!this.playingTakeTimers.has(take.id)) return;
         if (ev.type === 'noteOn') {
           this.instrument.noteOn(ev.note, ev.midi, ev.velocity, 'playback', take.instrument);
         } else {
           this.instrument.noteOff(ev.note);
         }
       }, ev.timeOffsetMs);
-      this.playbackTimers.push(timerId);
+      timers.push(timerId);
     }
 
     const endTimer = window.setTimeout(() => {
-      if (this.playingTakeId !== take.id) return;
+      if (!this.playingTakeTimers.has(take.id)) return;
       if (this.loopEnabled) {
-        this.playbackTimers = [];
         this.scheduleTakePass(take);
       } else {
-        this.stopPlayback();
+        this.stopTake(take.id);
       }
     }, take.durationMs + 250);
-    this.playbackTimers.push(endTimer);
+    timers.push(endTimer);
+  }
+
+  stopTake(takeId: string): void {
+    const timers = this.playingTakeTimers.get(takeId);
+    if (!timers) return;
+    for (const id of timers) {
+      window.clearTimeout(id);
+    }
+    this.playingTakeTimers.delete(takeId);
+    if (this.playingTakeTimers.size === 0) {
+      this.instrument.releaseAll();
+    }
+    this.events.emit('playingTakeIdsChange', this.getPlayingTakeIds());
   }
 
   stopPlayback(): void {
-    for (const id of this.playbackTimers) {
-      window.clearTimeout(id);
+    if (this.playingTakeTimers.size === 0) return;
+    for (const timers of this.playingTakeTimers.values()) {
+      for (const id of timers) {
+        window.clearTimeout(id);
+      }
     }
-    this.playbackTimers = [];
-    if (this.playingTakeId !== null) {
-      this.playingTakeId = null;
-      this.instrument.releaseAll();
-      this.events.emit('playingTakeIdChange', null);
-    }
+    this.playingTakeTimers.clear();
+    this.instrument.releaseAll();
+    this.events.emit('playingTakeIdsChange', []);
   }
 
   exportTakeJson(takeId: string): void {
@@ -277,8 +296,8 @@ export class RecordingEngine {
   }
 
   async deleteTake(takeId: string): Promise<void> {
-    if (this.playingTakeId === takeId) {
-      this.stopPlayback();
+    if (this.playingTakeTimers.has(takeId)) {
+      this.stopTake(takeId);
     }
     await this.storage.deleteTake(takeId);
     this.takes = this.takes.filter((t) => t.id !== takeId);

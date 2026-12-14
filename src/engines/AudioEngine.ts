@@ -14,6 +14,7 @@ export class AudioEngine {
 
   private inputBus: Tone.Gain | null = null;
   private compressor: Tone.Compressor | null = null;
+  private delay: Tone.FeedbackDelay | null = null;
   private reverb: Tone.Reverb | null = null;
   private masterGain: Tone.Gain | null = null;
   private limiter: Tone.Limiter | null = null;
@@ -30,6 +31,7 @@ export class AudioEngine {
   private masterVolume = 0.85;
   private expressionVolume = 1.0;
   private reverbWet = 0.24;
+  private delayWet = 0.0;
 
   isUnlocked(): boolean {
     return this.unlocked && Tone.getContext().state === 'running';
@@ -47,6 +49,11 @@ export class AudioEngine {
       attack: 0.01,
       release: 0.18,
     });
+    this.delay = new Tone.FeedbackDelay({
+      delayTime: this.computeEighthNoteSec(),
+      feedback: 0.34,
+      wet: this.delayWet,
+    });
     this.reverb = new Tone.Reverb({
       decay: 2.2,
       preDelay: 0.015,
@@ -59,6 +66,7 @@ export class AudioEngine {
 
     this.inputBus.chain(
       this.compressor,
+      this.delay,
       this.reverb,
       this.masterGain,
       this.limiter,
@@ -125,6 +133,21 @@ export class AudioEngine {
     return this.reverbWet;
   }
 
+  setDelayWet(wet: number): void {
+    this.delayWet = Math.min(0.55, Math.max(0, wet));
+    if (this.delay) {
+      this.delay.wet.rampTo(this.delayWet, 0.05);
+    }
+  }
+
+  getDelayWet(): number {
+    return this.delayWet;
+  }
+
+  private computeEighthNoteSec(): number {
+    return Math.min(1, Math.max(0.12, 60 / this.metroBpm / 2));
+  }
+
   isMetronomeEnabled(): boolean {
     return this.metroEnabled;
   }
@@ -147,6 +170,9 @@ export class AudioEngine {
 
   setMetronomeBpm(bpm: number): void {
     this.metroBpm = Math.min(180, Math.max(60, Math.round(bpm)));
+    if (this.delay) {
+      this.delay.delayTime.rampTo(this.computeEighthNoteSec(), 0.08);
+    }
     if (this.metroEnabled) {
       this.restartMetronomeLoop();
     } else {
@@ -219,6 +245,7 @@ export class AudioEngine {
     this.metroSynth?.dispose();
     this.inputBus?.dispose();
     this.compressor?.dispose();
+    this.delay?.dispose();
     this.reverb?.dispose();
     this.masterGain?.dispose();
     this.limiter?.dispose();
@@ -227,6 +254,7 @@ export class AudioEngine {
     this.metroSynth = null;
     this.inputBus = null;
     this.compressor = null;
+    this.delay = null;
     this.reverb = null;
     this.masterGain = null;
     this.limiter = null;

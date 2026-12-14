@@ -1,10 +1,11 @@
-import type { CalibrationBox, RecordedTake } from '@/engines/types';
+import type { CalibrationBox, RecordedTake, StudioPreferences } from '@/engines/types';
 
 const DB_NAME = 'ai-hand-music-studio-db';
 const DB_VERSION = 1;
 const STORE_SETTINGS = 'settings';
 const STORE_TAKES = 'takes';
 const CALIBRATION_KEY = 'calibration-box';
+const PREFERENCES_KEY = 'studio-preferences';
 
 export class StorageService {
   private dbPromise: Promise<IDBDatabase> | null = null;
@@ -53,6 +54,34 @@ export class StorageService {
         const tx = db.transaction(STORE_SETTINGS, 'readonly');
         const req = tx.objectStore(STORE_SETTINGS).get(CALIBRATION_KEY);
         req.onsuccess = () => resolve((req.result as CalibrationBox | undefined) ?? null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async savePreferences(prefs: StudioPreferences): Promise<void> {
+    try {
+      const db = await this.openDb();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+        tx.objectStore(STORE_SETTINGS).put(prefs, PREFERENCES_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {
+      // Non-fatal in private browsing
+    }
+  }
+
+  async loadPreferences(): Promise<Partial<StudioPreferences> | null> {
+    try {
+      const db = await this.openDb();
+      return await new Promise<Partial<StudioPreferences> | null>((resolve, reject) => {
+        const tx = db.transaction(STORE_SETTINGS, 'readonly');
+        const req = tx.objectStore(STORE_SETTINGS).get(PREFERENCES_KEY);
+        req.onsuccess = () => resolve((req.result as Partial<StudioPreferences> | undefined) ?? null);
         req.onerror = () => reject(req.error);
       });
     } catch {

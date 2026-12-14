@@ -5,7 +5,7 @@ import { GestureEngine } from '@/engines/GestureEngine';
 import { HandTrackingEngine } from '@/engines/HandTrackingEngine';
 import { InstrumentEngine } from '@/engines/InstrumentEngine';
 import { RecordingEngine } from '@/engines/RecordingEngine';
-import { SpatialMappingEngine } from '@/engines/SpatialMappingEngine';
+import { buildDiatonicTriad, SpatialMappingEngine } from '@/engines/SpatialMappingEngine';
 import type {
   CalibrationBox,
   CalibrationStep,
@@ -20,6 +20,7 @@ import type {
   PianoKeyDef,
   PinchSensitivityPreset,
   RecordedTake,
+  RootNoteName,
   SpatialMappingState,
   TrackingDelegate,
   TrackingStatus,
@@ -57,6 +58,9 @@ export interface StudioSnapshot {
   metronomeEnabled: boolean;
   metronomeBpm: number;
   metronomeBeat: number;
+  rootNote: RootNoteName;
+  chordMode: boolean;
+  locale: 'en' | 'km';
   keyLayoutId: KeyLayoutId;
   keys: PianoKeyDef[];
   calibrationBox: CalibrationBox;
@@ -104,6 +108,8 @@ export class StudioController {
 
   private mirrored = true;
   private showLandmarks = true;
+  private chordMode = false;
+  private locale: 'en' | 'km' = 'en';
   private cameraError: CameraError | null = null;
   private cameras: CameraDeviceOption[] = [];
   private trackingError: string | null = null;
@@ -123,7 +129,7 @@ export class StudioController {
     normalizedInZone: null,
   };
 
-  private activeAirNote: string | null = null;
+  private activeAirNotes: string[] = [];
   private lastUiEmitMs = 0;
   private visibilityHandler: (() => void) | null = null;
   private meterTimer: number | null = null;
@@ -152,13 +158,57 @@ export class StudioController {
   }
 
   private async hydrateFromStorage(): Promise<void> {
-    const savedBox = await this.storage.loadCalibration();
+    const [savedBox, savedPrefs] = await Promise.all([
+      this.storage.loadCalibration(),
+      this.storage.loadPreferences(),
+    ]);
     if (savedBox) {
       this.spatial.setCalibrationBox(savedBox);
+    }
+    if (savedPrefs) {
+      if (savedPrefs.instrumentId) {
+        this.instrument.setInstrument(savedPrefs.instrumentId);
+        this.spatial.setInstrument(savedPrefs.instrumentId);
+      }
+      if (savedPrefs.rootNote) this.spatial.setRootNote(savedPrefs.rootNote);
+      if (savedPrefs.keyLayoutId) this.spatial.setLayout(savedPrefs.keyLayoutId);
+      if (typeof savedPrefs.chordMode === 'boolean') this.chordMode = savedPrefs.chordMode;
+      if (savedPrefs.leftControlMode) this.gesture.setLeftControlMode(savedPrefs.leftControlMode);
+      if (savedPrefs.pinchSensitivity) this.gesture.setSensitivityPreset(savedPrefs.pinchSensitivity);
+      if (typeof savedPrefs.masterVolume === 'number') this.audio.setMasterVolume(savedPrefs.masterVolume);
+      if (typeof savedPrefs.reverbWet === 'number') this.audio.setReverbWet(savedPrefs.reverbWet);
+      if (typeof savedPrefs.metronomeBpm === 'number') this.audio.setMetronomeBpm(savedPrefs.metronomeBpm);
+      if (typeof savedPrefs.mirrored === 'boolean') {
+        this.mirrored = savedPrefs.mirrored;
+        this.tracking.setMirrored(savedPrefs.mirrored);
+      }
+      if (typeof savedPrefs.showLandmarks === 'boolean') {
+        this.showLandmarks = savedPrefs.showLandmarks;
+      }
+      if (savedPrefs.locale === 'en' || savedPrefs.locale === 'km') {
+        this.locale = savedPrefs.locale;
+      }
     }
     await this.recording.loadTakes();
     await this.camera.enumerateDevices();
     this.emitSnapshot(true);
+  }
+
+  private persistPreferences(): void {
+    void this.storage.savePreferences({
+      instrumentId: this.instrument.getInstrumentId(),
+      rootNote: this.spatial.getRootNote(),
+      keyLayoutId: this.spatial.getLayoutId(),
+      chordMode: this.chordMode,
+      leftControlMode: this.gesture.getLeftControlMode(),
+      pinchSensitivity: this.gesture.getSensitivityPreset(),
+      masterVolume: this.audio.getMasterVolume(),
+      reverbWet: this.audio.getReverbWet(),
+      metronomeBpm: this.audio.getMetronomeBpm(),
+      mirrored: this.mirrored,
+      showLandmarks: this.showLandmarks,
+      locale: this.locale,
+    });
   }
 
   private wireEngines(): void {
@@ -279,23 +329,27 @@ export class StudioController {
 
       const mapped = this.spatial.mapPoint(ev.position, 'right');
       if (mapped.insideZone && mapped.hoveredKey) {
-        if (this.instrument.getInstrumentId() !== 'air-drums') {
-          if (this.activeAirNote && this.activeAirNote !== mapped.hoveredKey.noteName) {
-            this.instrument.noteOff(this.activeAirNote);
+        if (this.instrument.getInstrumentId() === 'air-drums') {
+          this.instrument.noteOn(mapped.hoveredKey.noteName, mapped.hoveredKey.midi, ev.velocity, 'air');
+        } else {
+          this.releaseActiveAirNotes();
+          const notesToPlay = this.chordMode
+            ? buildDiatonicTriad(this.spatial.getKeys(), mapped.hoveredKey.index)
+            : [{ noteName: mapped.hoveredKey.noteName, midi: mapped.hoveredKey.midi }];
+          this.activeAirNotes = notesToPlay.map((n) => n.noteName);
+          const vel = this.chordMode ? ev.velocity * 0.82 : ev.velocity;
+          for (const n of notesToPlay) {
+            this.instrument.noteOn(n.noteName, n.midi, vel, 'air');
           }
-          this.activeAirNote = mapped.hoveredKey.noteName;
         }
-        this.instrument.noteOn(mapped.hoveredKey.noteName, mapped.hoveredKey.midi, ev.velocity, 'air');
         this.emitSnapshot(true);
       }
     });
 
     this.gesture.events.on('pinchEnd', (ev) => {
       if (ev.side !== 'Right') return;
-      if (this.activeAirNote) {
-        const note = this.activeAirNote;
-        this.activeAirNote = null;
-        this.instrument.noteOff(note);
+      if (this.activeAirNotes.length > 0) {
+        this.releaseActiveAirNotes();
         this.emitSnapshot(true);
       }
     });
@@ -369,6 +423,13 @@ export class StudioController {
     this.recording.events.on('takesChanged', () => this.emitSnapshot(true));
   }
 
+  private releaseActiveAirNotes(): void {
+    for (const note of this.activeAirNotes) {
+      this.instrument.noteOff(note);
+    }
+    this.activeAirNotes = [];
+  }
+
   private playCalibrationCue(note: string, midi: number): void {
     if (!this.audio.isUnlocked()) return;
     this.instrument.noteOn(note, midi, 0.45, 'ui');
@@ -399,7 +460,7 @@ export class StudioController {
     this.tracking.stopTracking();
     this.camera.stop();
     this.gesture.reset();
-    this.activeAirNote = null;
+    this.activeAirNotes = [];
     this.instrument.releaseAll();
     this.lastTrackingFrame = null;
     this.lastGestureFrame = null;
@@ -426,7 +487,7 @@ export class StudioController {
   }
 
   panicAllNotesOff(): void {
-    this.activeAirNote = null;
+    this.activeAirNotes = [];
     this.instrument.setSustain(false);
     this.instrument.releaseAll();
     this.recording.stopPlayback();
@@ -436,30 +497,56 @@ export class StudioController {
   setMirrored(mirrored: boolean): void {
     this.mirrored = mirrored;
     this.tracking.setMirrored(mirrored);
+    this.persistPreferences();
     this.emitSnapshot(true);
   }
 
   setShowLandmarks(show: boolean): void {
     this.showLandmarks = show;
+    this.persistPreferences();
     this.emitRender();
+    this.emitSnapshot(true);
+  }
+
+  setLocale(locale: 'en' | 'km'): void {
+    this.locale = locale;
+    this.persistPreferences();
     this.emitSnapshot(true);
   }
 
   setMasterVolume(vol: number): void {
     this.audio.setMasterVolume(vol);
+    this.persistPreferences();
     this.emitSnapshot(true);
   }
 
   setReverbWet(wet: number): void {
     this.audio.setReverbWet(wet);
+    this.persistPreferences();
     this.emitSnapshot(true);
   }
 
   setInstrument(instrumentId: InstrumentId): void {
-    this.activeAirNote = null;
+    this.activeAirNotes = [];
     this.instrument.setInstrument(instrumentId);
     this.spatial.setInstrument(instrumentId);
+    this.persistPreferences();
     this.emitRender();
+    this.emitSnapshot(true);
+  }
+
+  setRootNote(root: RootNoteName): void {
+    this.releaseActiveAirNotes();
+    this.spatial.setRootNote(root);
+    this.persistPreferences();
+    this.emitRender();
+    this.emitSnapshot(true);
+  }
+
+  setChordMode(enabled: boolean): void {
+    this.releaseActiveAirNotes();
+    this.chordMode = enabled;
+    this.persistPreferences();
     this.emitSnapshot(true);
   }
 
@@ -470,6 +557,7 @@ export class StudioController {
 
   setMetronomeBpm(bpm: number): void {
     this.audio.setMetronomeBpm(bpm);
+    this.persistPreferences();
     this.emitSnapshot(true);
   }
 
@@ -487,11 +575,13 @@ export class StudioController {
 
   setPinchSensitivity(preset: PinchSensitivityPreset): void {
     this.gesture.setSensitivityPreset(preset);
+    this.persistPreferences();
     this.emitSnapshot(true);
   }
 
   setKeyLayout(layout: KeyLayoutId): void {
     this.spatial.setLayout(layout);
+    this.persistPreferences();
     this.emitSnapshot(true);
   }
 
@@ -500,6 +590,7 @@ export class StudioController {
     if (mode !== 'octave') {
       this.spatial.setOctaveOffset(0);
     }
+    this.persistPreferences();
     this.emitSnapshot(true);
   }
 
@@ -601,6 +692,9 @@ export class StudioController {
       metronomeEnabled: this.audio.isMetronomeEnabled(),
       metronomeBpm: this.audio.getMetronomeBpm(),
       metronomeBeat: this.audio.getMetronomeBeat(),
+      rootNote: this.spatial.getRootNote(),
+      chordMode: this.chordMode,
+      locale: this.locale,
       keyLayoutId: this.spatial.getLayoutId(),
       keys: this.spatial.getKeys(),
       calibrationBox: this.spatial.getCalibrationBox(),

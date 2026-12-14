@@ -18,6 +18,7 @@ export class AudioEngine {
   private masterGain: Tone.Gain | null = null;
   private limiter: Tone.Limiter | null = null;
   private meter: Tone.Meter | null = null;
+  private waveform: Tone.Waveform | null = null;
   private mediaDest: MediaStreamAudioDestinationNode | null = null;
 
   private metroSynth: Tone.MembraneSynth | null = null;
@@ -54,6 +55,7 @@ export class AudioEngine {
     this.masterGain = new Tone.Gain(this.computeEffectiveGain());
     this.limiter = new Tone.Limiter(-1);
     this.meter = new Tone.Meter({ smoothing: 0.8 });
+    this.waveform = new Tone.Waveform(64);
 
     this.inputBus.chain(
       this.compressor,
@@ -63,6 +65,7 @@ export class AudioEngine {
       this.meter,
       Tone.getDestination(),
     );
+    this.limiter.connect(this.waveform);
 
     const rawCtx = Tone.getContext().rawContext as AudioContext;
     if (typeof rawCtx.createMediaStreamDestination === 'function') {
@@ -195,6 +198,11 @@ export class AudioEngine {
     return this.mediaDest?.stream ?? null;
   }
 
+  getWaveformSamples(): Float32Array | null {
+    if (!this.waveform || !this.isUnlocked()) return null;
+    return this.waveform.getValue();
+  }
+
   getOutputLevelNormalized(): number {
     if (!this.meter || !this.isUnlocked()) return 0;
     const val = this.meter.getValue();
@@ -215,6 +223,7 @@ export class AudioEngine {
     this.masterGain?.dispose();
     this.limiter?.dispose();
     this.meter?.dispose();
+    this.waveform?.dispose();
     this.metroSynth = null;
     this.inputBus = null;
     this.compressor = null;
@@ -222,6 +231,7 @@ export class AudioEngine {
     this.masterGain = null;
     this.limiter = null;
     this.meter = null;
+    this.waveform = null;
     this.mediaDest = null;
     this.initialized = false;
     this.unlocked = false;

@@ -50,9 +50,15 @@ export interface TranslationDictionary {
   sensitivityEasy: string;
   drumsTwoHandHint: string;
   keyLayoutLabel: string;
+  rootNoteLabel: string;
   layoutTwoOctaves: string;
   layoutOneOctave: string;
+  layoutMinorTwoOctaves: string;
   layoutPentatonic: string;
+  layoutBlues: string;
+  chordModeLabel: string;
+  chordModeSingle: string;
+  chordModeTriad: string;
   leftHandControlLabel: string;
   leftModeSustain: string;
   leftModeOctave: string;
@@ -138,9 +144,15 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     sensitivityEasy: 'Easy (Light)',
     drumsTwoHandHint: 'Two-hand Air Drums active • Pinch with either hand over a pad to strike',
     keyLayoutLabel: 'Scale & Keys',
-    layoutTwoOctaves: 'C Major • 2 Octaves (14 Keys)',
-    layoutOneOctave: 'C Major • 1 Octave (8 Keys)',
-    layoutPentatonic: 'C Pentatonic • 2 Octaves (10 Keys)',
+    rootNoteLabel: 'Root Key',
+    layoutTwoOctaves: 'Major • 2 Octaves (14 Keys)',
+    layoutOneOctave: 'Major • 1 Octave (8 Keys)',
+    layoutMinorTwoOctaves: 'Natural Minor • 2 Octaves (14 Keys)',
+    layoutPentatonic: 'Pentatonic • 2 Octaves (10 Keys)',
+    layoutBlues: 'Blues • 2 Octaves (12 Keys)',
+    chordModeLabel: 'Voicing',
+    chordModeSingle: 'Single Note',
+    chordModeTriad: 'Diatonic Triad',
     leftHandControlLabel: 'Left-Hand Control',
     leftModeSustain: 'Sustain Pedal (Pinch)',
     leftModeOctave: 'Octave Shift (Height)',
@@ -224,9 +236,15 @@ export const TRANSLATIONS: Record<Locale, TranslationDictionary> = {
     sensitivityEasy: 'ងាយស្រួល (ស្រាល)',
     drumsTwoHandHint: 'ស្គរអាកាសដៃទាំងពីរដំណើរការ • ខ្ទាស់ដៃណាមួយលើបន្ទះដើម្បីវាយស្គរ',
     keyLayoutLabel: 'មាត្រដ្ឋាន និងគ្រាប់ចុច',
-    layoutTwoOctaves: 'C Major • 2 អុកតាវ (14 គ្រាប់)',
-    layoutOneOctave: 'C Major • 1 អុកតាវ (8 គ្រាប់)',
-    layoutPentatonic: 'C Pentatonic • 2 អុកតាវ (10 គ្រាប់)',
+    rootNoteLabel: 'សោរមូលដ្ឋាន',
+    layoutTwoOctaves: 'Major • 2 អុកតាវ (14 គ្រាប់)',
+    layoutOneOctave: 'Major • 1 អុកតាវ (8 គ្រាប់)',
+    layoutMinorTwoOctaves: 'Minor • 2 អុកតាវ (14 គ្រាប់)',
+    layoutPentatonic: 'Pentatonic • 2 អុកតាវ (10 គ្រាប់)',
+    layoutBlues: 'Blues • 2 អុកតាវ (12 គ្រាប់)',
+    chordModeLabel: 'ទម្រង់សំឡេង',
+    chordModeSingle: 'ណូតទោល',
+    chordModeTriad: 'អាគ័រ ៣ ណូត',
     leftHandControlLabel: 'ការគ្រប់គ្រងដៃឆ្វេង',
     leftModeSustain: 'បន្លាយសំឡេង (ខ្ទាស់)',
     leftModeOctave: 'ប្តូរអុកតាវ (កម្ពស់ដៃ)',

@@ -5,6 +5,7 @@ import {
   GestureEngine,
 } from '../GestureEngine';
 import {
+  buildDiatonicTriad,
   buildPianoKeys,
   SpatialMappingEngine,
 } from '../SpatialMappingEngine';
@@ -170,7 +171,7 @@ describe('SpatialMappingEngine (calibration & key mapping)', () => {
 
   it('maps finger coordinates to piano keys and applies boundary hysteresis', () => {
     const spatial = new SpatialMappingEngine();
-    spatial.setLayout('c-major-1oct'); // 8 keys: C4..C5
+    spatial.setLayout('major-1oct'); // 8 keys: C4..C5
     spatial.setCalibrationBox({ left: 0.1, right: 0.9, top: 0.2, bottom: 0.8, updatedAt: 1 });
 
     // Outside zone
@@ -190,15 +191,28 @@ describe('SpatialMappingEngine (calibration & key mapping)', () => {
     expect(second.hoveredKey?.noteName).toBe('D4');
   });
 
-  it('transposes keys cleanly on octave shift and Air Bass range', () => {
-    const base = buildPianoKeys('c-major-1oct', 0, 'air-piano');
-    const up = buildPianoKeys('c-major-1oct', 1, 'air-piano');
-    const bass = buildPianoKeys('c-major-1oct', 0, 'air-bass');
+  it('transposes keys cleanly on octave shift, root key, and Air Bass range', () => {
+    const base = buildPianoKeys('major-1oct', 0, 'air-piano', 'C');
+    const up = buildPianoKeys('major-1oct', 1, 'air-piano', 'C');
+    const bass = buildPianoKeys('major-1oct', 0, 'air-bass', 'C');
+    const dMinor = buildPianoKeys('minor-2oct', 0, 'air-piano', 'D');
     expect(base[0].noteName).toBe('C4');
     expect(up[0].noteName).toBe('C5');
     expect(up[0].midi).toBe(base[0].midi + 12);
     expect(bass[0].noteName).toBe('C2');
     expect(bass[0].midi).toBe(base[0].midi - 24);
+    expect(dMinor[0].noteName).toBe('D4');
+    expect(dMinor[2].noteName).toBe('F4'); // minor 3rd
+  });
+
+  it('builds harmonious diatonic triads including octave wrap at top of strip', () => {
+    const keys = buildPianoKeys('major-1oct', 0, 'air-piano', 'C');
+    // Degree 0 -> C4, E4, G4
+    const cMajorTriad = buildDiatonicTriad(keys, 0);
+    expect(cMajorTriad.map((n) => n.noteName)).toEqual(['C4', 'E4', 'G4']);
+    // Degree 1 -> D4, F4, A4 (D minor)
+    const dMinorTriad = buildDiatonicTriad(keys, 1);
+    expect(dMinorTriad.map((n) => n.noteName)).toEqual(['D4', 'F4', 'A4']);
   });
 
   it('maps 2D Air Drums 3x2 pad grid independently for right and left hands', () => {

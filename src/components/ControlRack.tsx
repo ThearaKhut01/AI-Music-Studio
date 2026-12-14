@@ -14,7 +14,12 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { StudioController, StudioSnapshot } from '@/controllers/StudioController';
-import type { KeyLayoutId, LeftHandControlMode, PinchSensitivityPreset } from '@/engines/types';
+import type {
+  KeyLayoutId,
+  LeftHandControlMode,
+  PinchSensitivityPreset,
+  RootNoteName,
+} from '@/engines/types';
 import type { TranslationDictionary } from '@/i18n/translations';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -153,20 +158,69 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {/* Scale & Key Layout (melodic instruments only) */}
+          {/* Scale, Root Key & Chord Mode (melodic instruments only) */}
           {snapshot.instrumentId !== 'air-drums' && (
-            <div className="space-y-1">
-              <label className="text-xs text-zinc-400">{t.keyLayoutLabel}</label>
-              <select
-                value={snapshot.keyLayoutId}
-                onChange={(e) => controller.setKeyLayout(e.target.value as KeyLayoutId)}
-                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
-              >
-                <option value="c-major-2oct">{t.layoutTwoOctaves}</option>
-                <option value="c-major-1oct">{t.layoutOneOctave}</option>
-                <option value="c-pentatonic-2oct">{t.layoutPentatonic}</option>
-              </select>
-            </div>
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="space-y-1">
+                  <label className="text-xs text-zinc-400">{t.rootNoteLabel}</label>
+                  <select
+                    value={snapshot.rootNote}
+                    onChange={(e) => controller.setRootNote(e.target.value as RootNoteName)}
+                    className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2 py-1.5 font-mono text-xs text-zinc-100 outline-none focus:border-emerald-500"
+                  >
+                    {(['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const).map((note) => (
+                      <option key={note} value={note}>
+                        {note}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="col-span-2 space-y-1">
+                  <label className="text-xs text-zinc-400">{t.keyLayoutLabel}</label>
+                  <select
+                    value={snapshot.keyLayoutId}
+                    onChange={(e) => controller.setKeyLayout(e.target.value as KeyLayoutId)}
+                    className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
+                  >
+                    <option value="major-2oct">{t.layoutTwoOctaves}</option>
+                    <option value="major-1oct">{t.layoutOneOctave}</option>
+                    <option value="minor-2oct">{t.layoutMinorTwoOctaves}</option>
+                    <option value="pentatonic-2oct">{t.layoutPentatonic}</option>
+                    <option value="blues-2oct">{t.layoutBlues}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs text-zinc-400">{t.chordModeLabel}</span>
+                <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => controller.setChordMode(false)}
+                    className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                      !snapshot.chordMode
+                        ? 'bg-zinc-800 text-zinc-100'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {t.chordModeSingle}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => controller.setChordMode(true)}
+                    className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                      snapshot.chordMode
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {t.chordModeTriad}
+                  </button>
+                </div>
+              </div>
+            </>
           )}
 
           {/* Left-Hand Control Mode (melodic instruments; in Drums, left hand strikes pads) */}

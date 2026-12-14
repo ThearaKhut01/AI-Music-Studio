@@ -10,10 +10,11 @@ import {
 import { AirPianoDeck } from '@/components/AirPianoDeck';
 import { CameraStage } from '@/components/CameraStage';
 import { ControlRack } from '@/components/ControlRack';
+import { WaveformVisualizer } from '@/components/WaveformVisualizer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { StudioController, type StudioSnapshot } from '@/controllers/StudioController';
-import { TRANSLATIONS, type Locale } from '@/i18n/translations';
+import { TRANSLATIONS } from '@/i18n/translations';
 
 export function App() {
   const controllerRef = React.useRef<StudioController | null>(null);
@@ -23,7 +24,6 @@ export function App() {
   const controller = controllerRef.current;
 
   const [snapshot, setSnapshot] = React.useState<StudioSnapshot>(() => controller.getSnapshot());
-  const [locale, setLocale] = React.useState<Locale>('en');
 
   React.useEffect(() => {
     const unsub = controller.events.on('snapshot', (next) => {
@@ -40,7 +40,7 @@ export function App() {
     };
   }, [controller]);
 
-  const t = TRANSLATIONS[locale];
+  const t = TRANSLATIONS[snapshot.locale];
   const isStudioActive =
     snapshot.cameraStatus === 'active' || snapshot.cameraStatus === 'starting';
 
@@ -62,6 +62,9 @@ export function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Live Web Audio Oscilloscope */}
+            <WaveformVisualizer controller={controller} />
+
             {/* Audio Engine Unlock Status */}
             {snapshot.audioUnlocked ? (
               <Badge variant="success">
@@ -93,11 +96,11 @@ export function App() {
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => setLocale((prev) => (prev === 'en' ? 'km' : 'en'))}
+              onClick={() => controller.setLocale(snapshot.locale === 'en' ? 'km' : 'en')}
               title="Switch Language (English / Khmer)"
             >
               <Globe className="h-3.5 w-3.5" />
-              {locale === 'en' ? 'EN / ខ្មែរ' : 'ខ្មែរ / EN'}
+              {snapshot.locale === 'en' ? 'EN / ខ្មែរ' : 'ខ្មែរ / EN'}
             </Button>
 
             {/* Primary Start / Stop Studio Control */}

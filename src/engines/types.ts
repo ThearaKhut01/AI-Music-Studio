@@ -98,7 +98,29 @@ export interface CalibrationBox {
 
 export type CalibrationStep = 'idle' | 'top-left' | 'bottom-right';
 
-export type KeyLayoutId = 'c-major-2oct' | 'c-major-1oct' | 'c-pentatonic-2oct';
+export type RootNoteName = 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B';
+
+export type KeyLayoutId =
+  | 'major-2oct'
+  | 'major-1oct'
+  | 'minor-2oct'
+  | 'pentatonic-2oct'
+  | 'blues-2oct';
+
+export interface StudioPreferences {
+  instrumentId: InstrumentId;
+  rootNote: RootNoteName;
+  keyLayoutId: KeyLayoutId;
+  chordMode: boolean;
+  leftControlMode: LeftHandControlMode;
+  pinchSensitivity: PinchSensitivityPreset;
+  masterVolume: number;
+  reverbWet: number;
+  metronomeBpm: number;
+  mirrored: boolean;
+  showLandmarks: boolean;
+  locale: 'en' | 'km';
+}
 
 export interface PianoKeyDef {
   index: number;

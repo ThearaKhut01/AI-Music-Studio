@@ -5,10 +5,11 @@ Real-time, hands-free air instrument studio running completely locally in Chrome
 ## Features
 
 - **4 Real-Time Air Instruments**:
-  - **Air Piano**: Warm polyphonic FM electric-acoustic piano (`C Major 2 Octaves`, `1 Octave`, or `Pentatonic`).
+  - **Air Piano**: Warm polyphonic FM electric-acoustic piano across any Root Key (`C–B`) and 5 scales (`Major 2-Oct`, `Major 1-Oct`, `Natural Minor`, `Pentatonic`, `Blues`), with optional **Diatonic Triad** one-pinch chord mode.
   - **Air Synth**: Fat sawtooth polyphonic lead/pad synth with real-time vertical hand height (`Y`) resonant low-pass filter sweep.
   - **Air Drums**: Two-hand 6-pad 2D spatial drum kit (`Hi-Hat`, `Open Hat`, `Clap`, `Kick`, `Snare`, `Tom`) — pinch with either right or left hand over any pad to strike.
   - **Air Bass**: Deep resonant monophonic/polyphonic bass mapped two octaves lower (`C2`–`B3`).
+- **Live Audio Oscilloscope & Persistent Settings**: Real-time Web Audio waveform visualizer (`Tone.Waveform`) in the studio header and automatic IndexedDB persistence for calibration, instrument, scale, chord mode, audio settings, and language preference.
 - **Hands-Free Air Playing**: Move your right index finger across the calibrated virtual playing zone; pinch thumb + index finger to trigger a note and release to stop it.
 - **Scale-Normalized Gesture Recognition**: Pinch detection normalizes thumb-to-index distance by hand scale (palm/wrist reference) with Schmitt-trigger hysteresis and debounce, preventing jitter and working reliably across hand sizes and camera distances.
 - **Two-Hand Tracking with GPU/CPU Fallback**: MediaPipe `@mediapipe/tasks-vision` `HandLandmarker` (`numHands: 2`) using locally bundled WASM assets, preferring GPU delegate and automatically falling back to CPU when WebGL acceleration is unavailable.

@@ -5,6 +5,7 @@ import type {
   InstrumentId,
   KeyLayoutId,
   PianoKeyDef,
+  RootNoteName,
   SpatialMappingState,
   Vec2,
 } from './types';
@@ -33,13 +34,22 @@ export function midiToNoteName(midi: number): { noteName: string; label: string;
   return { noteName: `${label}${octave}`, label, octave };
 }
 
-const LAYOUT_MIDI_NOTES: Record<KeyLayoutId, number[]> = {
-  // C4..B5 (14 natural keys)
-  'c-major-2oct': [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83],
-  // C4..C5 (8 natural keys)
-  'c-major-1oct': [60, 62, 64, 65, 67, 69, 71, 72],
-  // C4..A5 Pentatonic (10 keys)
-  'c-pentatonic-2oct': [60, 62, 64, 67, 69, 72, 74, 76, 79, 81],
+const ROOT_SEMITONE_OFFSETS: Record<RootNoteName, number> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+};
+
+const SCALE_INTERVALS: Record<KeyLayoutId, number[]> = {
+  'major-2oct': [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23],
+  'major-1oct': [0, 2, 4, 5, 7, 9, 11, 12],
+  'minor-2oct': [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17, 19, 20, 22],
+  'pentatonic-2oct': [0, 2, 4, 7, 9, 12, 14, 16, 19, 21],
+  'blues-2oct': [0, 3, 5, 6, 7, 10, 12, 15, 17, 18, 19, 22],
 };
 
 export const DRUM_PAD_DEFS: PianoKeyDef[] = [
@@ -121,16 +131,18 @@ export function buildPianoKeys(
   layoutId: KeyLayoutId,
   octaveOffset: -1 | 0 | 1 = 0,
   instrument: InstrumentId = 'air-piano',
+  rootNote: RootNoteName = 'C',
 ): PianoKeyDef[] {
   if (instrument === 'air-drums') {
     return DRUM_PAD_DEFS;
   }
 
-  const baseMidis = LAYOUT_MIDI_NOTES[layoutId];
+  const intervals = SCALE_INTERVALS[layoutId] ?? SCALE_INTERVALS['major-2oct'];
+  const rootMidiBase = 60 + (ROOT_SEMITONE_OFFSETS[rootNote] ?? 0);
   const instrumentOctaveShift = instrument === 'air-bass' ? -2 : 0;
-  const count = baseMidis.length;
-  return baseMidis.map((baseMidi, index) => {
-    const midi = baseMidi + (octaveOffset + instrumentOctaveShift) * 12;
+  const count = intervals.length;
+  return intervals.map((semitone, index) => {
+    const midi = rootMidiBase + semitone + (octaveOffset + instrumentOctaveShift) * 12;
     const { noteName, label, octave } = midiToNoteName(midi);
     return {
       index,
@@ -147,6 +159,34 @@ export function buildPianoKeys(
   });
 }
 
+/**
+ * Builds a harmonious 3-note diatonic triad from the active scale keys
+ * (scale degree i, i+2, i+4, stepping up an octave cleanly if past the top key).
+ */
+export function buildDiatonicTriad(
+  keys: PianoKeyDef[],
+  keyIndex: number,
+): Array<{ noteName: string; midi: number }> {
+  const root = keys[keyIndex];
+  if (!root || keys.length === 0) return [];
+  const count = keys.length;
+  const resolveDegree = (offset: number): { noteName: string; midi: number } => {
+    const idx = keyIndex + offset;
+    if (idx < count) {
+      return { noteName: keys[idx].noteName, midi: keys[idx].midi };
+    }
+    const wrapped = keys[idx % count];
+    const extraOctaves = Math.floor(idx / count);
+    const midi = wrapped.midi + extraOctaves * 12;
+    return { noteName: midiToNoteName(midi).noteName, midi };
+  };
+  return [
+    { noteName: root.noteName, midi: root.midi },
+    resolveDegree(2),
+    resolveDegree(4),
+  ];
+}
+
 function clamp01(v: number): number {
   return Math.min(1, Math.max(0, v));
 }
@@ -156,9 +196,15 @@ export class SpatialMappingEngine {
 
   private box: CalibrationBox = { ...DEFAULT_CALIBRATION_BOX };
   private instrument: InstrumentId = 'air-piano';
-  private layoutId: KeyLayoutId = 'c-major-2oct';
+  private rootNote: RootNoteName = 'C';
+  private layoutId: KeyLayoutId = 'major-2oct';
   private octaveOffset: -1 | 0 | 1 = 0;
-  private keys: PianoKeyDef[] = buildPianoKeys(this.layoutId, this.octaveOffset, this.instrument);
+  private keys: PianoKeyDef[] = buildPianoKeys(
+    this.layoutId,
+    this.octaveOffset,
+    this.instrument,
+    this.rootNote,
+  );
 
   private calibrationStep: CalibrationStep = 'idle';
   private pendingTopLeft: Vec2 | null = null;
@@ -241,12 +287,24 @@ export class SpatialMappingEngine {
     if (this.instrument === instrument) return;
     this.instrument = instrument;
     this.lastKeyIndexBySlot = { right: null, left: null };
-    this.keys = buildPianoKeys(this.layoutId, this.octaveOffset, this.instrument);
+    this.keys = buildPianoKeys(this.layoutId, this.octaveOffset, this.instrument, this.rootNote);
     this.events.emit('layoutChange', this.keys);
   }
 
   getInstrument(): InstrumentId {
     return this.instrument;
+  }
+
+  getRootNote(): RootNoteName {
+    return this.rootNote;
+  }
+
+  setRootNote(root: RootNoteName): void {
+    if (this.rootNote === root) return;
+    this.rootNote = root;
+    this.lastKeyIndexBySlot = { right: null, left: null };
+    this.keys = buildPianoKeys(this.layoutId, this.octaveOffset, this.instrument, this.rootNote);
+    this.events.emit('layoutChange', this.keys);
   }
 
   getLayoutId(): KeyLayoutId {
@@ -256,7 +314,7 @@ export class SpatialMappingEngine {
   setLayout(layoutId: KeyLayoutId): void {
     this.layoutId = layoutId;
     this.lastKeyIndexBySlot = { right: null, left: null };
-    this.keys = buildPianoKeys(this.layoutId, this.octaveOffset, this.instrument);
+    this.keys = buildPianoKeys(this.layoutId, this.octaveOffset, this.instrument, this.rootNote);
     this.events.emit('layoutChange', this.keys);
   }
 
@@ -267,7 +325,7 @@ export class SpatialMappingEngine {
   setOctaveOffset(offset: -1 | 0 | 1): void {
     if (this.octaveOffset === offset) return;
     this.octaveOffset = offset;
-    this.keys = buildPianoKeys(this.layoutId, this.octaveOffset, this.instrument);
+    this.keys = buildPianoKeys(this.layoutId, this.octaveOffset, this.instrument, this.rootNote);
     this.events.emit('layoutChange', this.keys);
   }
 

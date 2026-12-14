@@ -541,8 +541,18 @@ export function CameraStage({ controller, snapshot, t }: CameraStageProps) {
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 shadow-lg shadow-emerald-500/10">
             <Camera className="h-8 w-8" />
           </div>
-          <h2 className="text-xl font-semibold text-zinc-100">{t.instrumentAirPiano}</h2>
-          <p className="mt-2 max-w-md text-sm text-zinc-400">{t.airPlayingHint}</p>
+          <h2 className="text-xl font-semibold text-zinc-100">
+            {snapshot.instrumentId === 'air-synth'
+              ? t.instrumentAirSynth
+              : snapshot.instrumentId === 'air-drums'
+                ? t.instrumentAirDrums
+                : snapshot.instrumentId === 'air-bass'
+                  ? t.instrumentAirBass
+                  : t.instrumentAirPiano}
+          </h2>
+          <p className="mt-2 max-w-md text-sm text-zinc-400">
+            {snapshot.instrumentId === 'air-drums' ? t.drumsTwoHandHint : t.airPlayingHint}
+          </p>
           <Button
             size="lg"
             className="mt-6"

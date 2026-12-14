@@ -156,7 +156,13 @@ export function ControlRack({ controller, snapshot, t }: ControlRackProps) {
         <CardHeader>
           <CardTitle className="flex items-center gap-1.5">
             <Sliders className="h-3.5 w-3.5 text-cyan-400" />
-            {t.instrumentAirPiano}
+            {snapshot.instrumentId === 'air-synth'
+              ? t.instrumentAirSynth
+              : snapshot.instrumentId === 'air-drums'
+                ? t.instrumentAirDrums
+                : snapshot.instrumentId === 'air-bass'
+                  ? t.instrumentAirBass
+                  : t.instrumentAirPiano}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">

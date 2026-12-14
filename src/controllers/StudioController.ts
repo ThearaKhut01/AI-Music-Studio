@@ -563,8 +563,8 @@ export class StudioController {
   }
 
   async startStudio(deviceId?: string): Promise<void> {
-    await this.audio.unlock();
-    const [stream, trackingOk] = await Promise.all([
+    const [, stream, trackingOk] = await Promise.all([
+      this.audio.unlock(),
       this.camera.start(deviceId),
       this.tracking.initialize(),
     ]);

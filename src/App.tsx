@@ -19,25 +19,28 @@ import { StudioController, type StudioSnapshot } from '@/controllers/StudioContr
 import { TRANSLATIONS } from '@/i18n/translations';
 
 export function App() {
-  const controllerRef = React.useRef<StudioController | null>(null);
-  if (!controllerRef.current) {
-    controllerRef.current = new StudioController();
-  }
-  const controller = controllerRef.current;
-
-  const [snapshot, setSnapshot] = React.useState<StudioSnapshot>(() => controller.getSnapshot());
+  const [controller, setController] = React.useState<StudioController | null>(null);
+  const [snapshot, setSnapshot] = React.useState<StudioSnapshot | null>(null);
   const [guideOpen, setGuideOpen] = React.useState(false);
 
+  // Create & dispose StudioController cleanly per effect lifecycle (StrictMode-safe)
   React.useEffect(() => {
-    const unsub = controller.events.on('snapshot', (next) => {
+    const instance = new StudioController();
+    setController(instance);
+    setSnapshot(instance.getSnapshot());
+
+    const unsub = instance.events.on('snapshot', (next) => {
       setSnapshot(next);
     });
+
     return () => {
       unsub();
+      instance.dispose();
     };
-  }, [controller]);
+  }, []);
 
   React.useEffect(() => {
+    if (!controller) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -81,11 +84,9 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [controller, guideOpen]);
 
-  React.useEffect(() => {
-    return () => {
-      controller.dispose();
-    };
-  }, [controller]);
+  if (!controller || !snapshot) {
+    return <div className="min-h-screen bg-zinc-950" />;
+  }
 
   const t = TRANSLATIONS[snapshot.locale];
   const isStudioActive =

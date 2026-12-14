@@ -97,10 +97,18 @@ export class CameraEngine {
       this.activeDeviceId = track?.getSettings().deviceId ?? deviceId ?? null;
 
       if (this.videoElement) {
-        this.videoElement.srcObject = stream;
-        this.videoElement.muted = true;
-        this.videoElement.playsInline = true;
-        await this.videoElement.play();
+        const video = this.videoElement;
+        video.srcObject = stream;
+        video.muted = true;
+        video.playsInline = true;
+        try {
+          await video.play();
+        } catch {
+          // Retry play once metadata is ready if browser deferred initial play
+          video.onloadedmetadata = () => {
+            void video.play().catch(() => {});
+          };
+        }
       }
 
       this.setStatus('active');
